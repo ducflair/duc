@@ -8,6 +8,8 @@ import { CanvasPdfSession } from '../src/duc2pdf/canvas';
 
 const utf8 = new TextEncoder();
 let dxf: Uint8Array;
+let dxfWithLayout: Uint8Array;
+let dwg: Uint8Array;
 let workbook: Uint8Array;
 let workbookWithSheets: Uint8Array;
 let dwf: Uint8Array;
@@ -15,8 +17,10 @@ let dwf: Uint8Array;
 let wasm: Awaited<ReturnType<typeof getCanvasPdfBindings>>;
 let engine: Awaited<ReturnType<typeof init>>;
 beforeAll(async () => {
-  [dxf, workbook, workbookWithSheets, dwf] = await Promise.all([
+  [dxf, dxfWithLayout, dwg, workbook, workbookWithSheets, dwf] = await Promise.all([
     getFixtureBytes('dxf-files', 'columns_R2007.dxf'),
+    getFixtureBytes('dxf-files', 'uncommon.dxf'),
+    getFixtureBytes('dwg-files', 'Electrical-Plan-Legend.dwg'),
     getFixtureBytes('xlsx-files', 'weekly_timesheet.xlsx'),
     getFixtureBytes('xlsx-files', 'gantt_project_tracker.xlsx'),
     getFixtureBytes('dwf-files', 'FlyAshSystem.dwf'),
@@ -163,10 +167,9 @@ test('exported Python tables, workbooks and SVG outputs render inline as searcha
 test('DXF model and Python-generated DXF use inline vectors', async () => {
   const pdf = wasm.source_document_pdf('dxf', dxf);
   const info = JSON.parse(wasm.source_document_info(pdf));
-  expect(info.pages.length).toBeGreaterThan(1);
-  expect(info.pages.at(-1).name).toBe('Model');
+  expect(info.pages.map((page: { name: string }) => page.name)).toEqual(['Model']);
   expect(info.layers.length).toBeGreaterThan(0);
-  expect(info.pages.at(-1).mmPerPoint).toBeGreaterThan(0);
+  expect(info.pages[0].mmPerPoint).toBeGreaterThan(0);
   const opts = { x: 0, y: 0, width: 200, height: 200 };
   const model = { ...newModelElement(opts), modelType: 'dxf', fileIds: ['source' as ExternalFileId] };
   const python = { ...model, modelType: 'python', fileIds: [], customData: { modelOutput: { renderer: 'dxf', fileId: 'source' } } };
@@ -176,6 +179,14 @@ test('DXF model and Python-generated DXF use inline vectors', async () => {
   }
 });
 
+test('DWG with an empty paper-space tab exposes only the rendered model', () => {
+  const pdf = wasm.source_document_pdf('dwg', dwg);
+  const { pages } = JSON.parse(wasm.source_document_info(pdf));
+  expect(pages.map((page: { name: string }) => page.name)).toEqual(['Model']);
+  const ink = readPage(pdf).ink;
+  expect(ink[0] + ink[1]).toBeGreaterThan(5);
+});
+
 test('DWF sheets retain their published names and order', () => {
   const pdf = wasm.source_document_pdf('dwf', dwf);
   const info = JSON.parse(wasm.source_document_info(pdf));
@@ -183,12 +194,12 @@ test('DWF sheets retain their published names and order', () => {
     .toEqual(['GreencastleSite-pdf.iam (Option4_2 - New Equipment)']);
 });
 
-test('paper-space layouts retain their order and layer state in columns_R2007.dxf', () => {
-  const pdf = wasm.source_document_pdf('dxf', dxf);
+test('a populated paper-space layout keeps its name and layer state when an empty tab is skipped', () => {
+  const pdf = wasm.source_document_pdf('dxf', dxfWithLayout);
   const { pages, layers } = JSON.parse(wasm.source_document_info(pdf));
-  expect(pages.length).toBeGreaterThan(1);
-  expect(pages.at(-1).name).toBe('Model');
-  expect(pages.slice(0, -1).every((page: { name: string }) => page.name.length > 0)).toBe(true);
+  expect(pages.map((page: { name: string }) => page.name)).toEqual(['Layout1', 'Model']);
+  const layoutInk = readPage(pdf).ink;
+  expect(layoutInk[0] + layoutInk[1]).toBeGreaterThan(5);
   const measurements = pages.flatMap((page: { measurements?: { mmPerPoint: number }[] }) => page.measurements ?? []);
   for (const measurement of measurements) expect(measurement.mmPerPoint).toBeGreaterThan(0);
   expect(layers.length).toBeGreaterThan(0);
@@ -236,7 +247,7 @@ test('an existing PDF output from a model uses the same inline vector rendering 
 });
 
 test('standalone selection export retains sheet size, order, names and layer visibility', () => {
-  const pdf = wasm.source_document_pdf('dxf', dxf);
+  const pdf = wasm.source_document_pdf('dxf', dxfWithLayout);
   const info = (data: Uint8Array) => JSON.parse(wasm.source_document_info(data));
   const layerId = info(pdf).layers[0].id;
   const selection = wasm.source_document_view(pdf, JSON.stringify({ hiddenPages: [0, 0, 99], layers: { [layerId]: false } }));

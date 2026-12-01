@@ -1,4 +1,5 @@
 //! A document-scoped compiler. PDF object references never cross region boundaries.
+use crate::utils::image_cache::{EncodedImageCache, SharedImageCache, SESSION_IMAGE_CACHE_BYTES};
 use crate::{builder::DucToPdfBuilder, ConversionMode, ConversionOptions};
 use duc::types::{DucElementEnum, ExportedDataState};
 use std::collections::{HashMap, HashSet};
@@ -9,6 +10,8 @@ pub struct CanvasPdfSession {
     state: ExportedDataState,
     sequence: u32,
     fonts: HashMap<String, Vec<u8>>,
+    /// Region recompiles after zoom or edits reuse unchanged raster encodings.
+    images: SharedImageCache,
 }
 
 #[wasm_bindgen]
@@ -19,6 +22,7 @@ impl CanvasPdfSession {
             state: crate::deserialize_exported_data(state).map_err(|e| JsValue::from_str(&e))?,
             sequence: 0,
             fonts: crate::deserialize_font_map(fonts),
+            images: EncodedImageCache::shared(SESSION_IMAGE_CACHE_BYTES),
         })
     }
 
@@ -177,10 +181,11 @@ impl CanvasPdfSession {
             background_color: None,
             ..Default::default()
         };
-        crate::convert_exported_data_to_pdf_with_fonts_and_options(
+        crate::convert_with_image_cache(
             state,
             options,
             self.fonts.clone(),
+            Some(self.images.clone()),
         )
         .map_err(|e| JsValue::from_str(&e.to_string()))
     }

@@ -2,7 +2,6 @@
 mod cad;
 pub(crate) mod artwork;
 mod cad_measure;
-mod cad_spaces;
 mod dwf;
 mod dxf_viewports;
 mod layout_names;

@@ -6,6 +6,7 @@ use crate::utils::freedraw_bounds::{
     calculate_freedraw_bbox, calculate_freedraw_point_bbox, format_number, FreeDrawBounds,
     UNIT_EPSILON as FREEDRAW_EPSILON,
 };
+use crate::utils::image_cache::{embed_image_bytes, ImageEmbedError, SharedImageCache};
 use crate::utils::style_resolver::StyleResolver;
 use crate::utils::svg_to_pdf::{svg_to_pdf, svg_to_pdf_with_dimensions};
 use crate::{
@@ -20,7 +21,7 @@ use duc::types::{
 use hipdf::embed_pdf::PdfEmbedder;
 use hipdf::fonts::{Font, FontManager, StandardFont};
 use hipdf::hatching::HatchingManager;
-use hipdf::images::{Image, ImageManager};
+use hipdf::images::ImageManager;
 use hipdf::lopdf::content::{Content, Operation};
 use hipdf::lopdf::{Dictionary, Document, Object, Stream};
 use hipdf::ocg::OCGManager;
@@ -91,6 +92,7 @@ pub struct DucToPdfBuilder {
     page_scales: Vec<f64>,
     layer_refs: HashMap<String, Object>, // layer_id -> OCG reference
     layer_prop_names: HashMap<String, String>, // layer_id -> Properties name (e.g., OCG_1)
+    image_cache: Option<SharedImageCache>,
 }
 
 impl DucToPdfBuilder {
@@ -412,6 +414,7 @@ impl DucToPdfBuilder {
             page_scales: Vec::new(),
             layer_refs: HashMap::new(),
             layer_prop_names: HashMap::new(),
+            image_cache: None,
         })
     }
 
@@ -551,6 +554,13 @@ impl DucToPdfBuilder {
         }
 
         Ok(())
+    }
+
+    /// Reuse raster encodings across the documents compiled by one canvas session.
+    pub fn with_image_cache(mut self, cache: SharedImageCache) -> Self {
+        self.element_streamer.set_image_cache(Some(cache.clone()));
+        self.image_cache = Some(cache);
+        self
     }
 
     /// Build the PDF document
@@ -800,18 +810,20 @@ impl DucToPdfBuilder {
         };
         let mime_type = &revision.mime_type;
 
-        // Create image directly from bytes (WASM-compatible)
-        let image = Image::from_bytes(image_data.to_vec(), Some(file.id.clone())).map_err(|e| {
-            ConversionError::ResourceLoadError(format!("Failed to load image: {}", e))
-        })?;
-
         // Embed the image with perfect quality preservation using hipdf::images
-        let image_id = self
-            .image_manager
-            .embed_image(&mut self.document, image)
-            .map_err(|e| {
-                ConversionError::ResourceLoadError(format!("Failed to embed image: {}", e))
-            })?;
+        let image_id = embed_image_bytes(
+            self.image_cache.as_ref(),
+            &mut self.document,
+            &mut self.image_manager,
+            image_data,
+            Some(file.id.clone()),
+        )
+        .map_err(|e| {
+            ConversionError::ResourceLoadError(match e {
+                ImageEmbedError::Decode(e) => format!("Failed to load image: {}", e),
+                ImageEmbedError::Embed(e) => format!("Failed to embed image: {}", e),
+            })
+        })?;
 
         // Store the image ID in the resource cache
         self.context
