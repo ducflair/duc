@@ -327,11 +327,24 @@ pub fn convert_exported_data_to_pdf_with_fonts_and_options(
     options: ConversionOptions,
     font_data: HashMap<String, Vec<u8>>,
 ) -> ConversionResult<Vec<u8>> {
+    convert_with_image_cache(exported_data, options, font_data, None)
+}
+
+pub(crate) fn convert_with_image_cache(
+    exported_data: duc::types::ExportedDataState,
+    options: ConversionOptions,
+    font_data: HashMap<String, Vec<u8>>,
+    image_cache: Option<utils::image_cache::SharedImageCache>,
+) -> ConversionResult<Vec<u8>> {
     let mut normalized_options = options;
     normalized_options.background_color =
         normalize_background_color(normalized_options.background_color);
 
-    builder::DucToPdfBuilder::new(exported_data, normalized_options, font_data)?.build()
+    let builder = builder::DucToPdfBuilder::new(exported_data, normalized_options, font_data)?;
+    match image_cache {
+        Some(cache) => builder.with_image_cache(cache).build(),
+        None => builder.build(),
+    }
 }
 
 /// Deserialize a JS font map (Map<string, Uint8Array>) into a Rust HashMap

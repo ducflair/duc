@@ -28,6 +28,7 @@ use crate::streaming::pdf_linear::PdfLinearRenderer;
 use crate::streaming::stream_resources::ResourceStreamer;
 use crate::utils::document_pdf::get_renderable_doc_pdf_file_id;
 use crate::utils::freedraw_bounds::FreeDrawBounds;
+use crate::utils::image_cache::{embed_image_bytes, ImageEmbedError, SharedImageCache};
 use crate::utils::style_resolver::{ResolvedStyles, StyleResolver};
 use crate::{ConversionError, ConversionResult};
 use bigcolor::BigColor;
@@ -44,7 +45,7 @@ use duc::types::{
 use hipdf::embed_pdf::PdfEmbedder;
 use hipdf::fonts::Font;
 use hipdf::hatching::HatchingManager;
-use hipdf::images::{Image, ImageManager};
+use hipdf::images::ImageManager;
 use hipdf::lopdf::content::Operation;
 use hipdf::lopdf::{Dictionary, Document, Object};
 use hipdf::ocg::OCGManager;
@@ -122,6 +123,8 @@ pub struct ElementStreamer {
     current_plot_id: Option<String>,
     /// Allowed element identifiers constrained by the current page context
     allowed_element_ids: Option<HashSet<String>>,
+    /// Encoded rasters shared with other documents compiled by the same canvas session
+    image_cache: Option<SharedImageCache>,
 }
 
 impl ElementStreamer {
@@ -158,6 +161,7 @@ impl ElementStreamer {
             current_mode: StreamMode::Crop,
             current_plot_id: None,
             allowed_element_ids: None,
+            image_cache: None,
         }
     }
 
@@ -614,6 +618,10 @@ impl ElementStreamer {
     /// Set embedded PDF cache
     pub fn set_embedded_pdfs(&mut self, embedded_pdfs: HashMap<String, u32>) {
         self.embedded_pdfs = embedded_pdfs;
+    }
+
+    pub fn set_image_cache(&mut self, cache: Option<SharedImageCache>) {
+        self.image_cache = cache;
     }
 
     /// Set image cache from resource cache
@@ -2907,20 +2915,13 @@ impl ElementStreamer {
 
         if model.base.custom_data.as_deref().and_then(|data| serde_json::from_str::<serde_json::Value>(data).ok())
             .is_some_and(|data| data["modelOutputState"]["status"] == "empty") {
-            use hipdf::fonts::utils::{create_text_block, TextAlign, WrapStrategy};
-            let width = model.base.width as f32;
-            let height = model.base.height as f32;
-            if width <= 0.0 || height <= 0.0 { return Ok(ops); }
-            let size = (width / 19.0).min(height / 4.0);
-            ops.push(Operation::new("rg", vec![1.0.into(), 0.97.into(), 0.88.into()]));
-            ops.push(Operation::new("RG", vec![0.74.into(), 0.47.into(), 0.10.into()]));
-            ops.push(Operation::new("w", vec![(size / 12.0).into()]));
-            ops.push(Operation::new("re", vec![0.into(), (-height).into(), width.into(), height.into()]));
-            ops.push(Operation::new("B", vec![]));
-            ops.push(Operation::new("rg", vec![0.34.into(), 0.22.into(), 0.04.into()]));
-            ops.extend(create_text_block(&self.font_resource_name, &self.text_font, "No visual output", size, -(height + size) / 2.0,
-                size, Some(width - size * 2.0), Some(height), size, TextAlign::Center, WrapStrategy::Word));
-            return Ok(ops);
+            return Ok(super::model_source::stream_model_source(
+                model.code.as_deref().unwrap_or_default(),
+                model.base.width as f32,
+                model.base.height as f32,
+                &self.font_resource_name,
+                &self.text_font,
+            ));
         }
         let thumbnail = match &model.thumbnail {
             Some(bytes) if !bytes.is_empty() => bytes,
@@ -2946,9 +2947,15 @@ impl ElementStreamer {
         let image_id = if let Some(&cached_id) = self.images.get(&cache_key) {
             cached_id
         } else {
-            let image = match Image::from_bytes(thumbnail.clone(), Some(cache_key.clone())) {
-                Ok(image) => image,
-                Err(error) => {
+            let embedded_image_id = match embed_image_bytes(
+                self.image_cache.as_ref(),
+                document,
+                image_manager,
+                thumbnail,
+                Some(cache_key.clone()),
+            ) {
+                Ok(image_id) => image_id.0,
+                Err(ImageEmbedError::Decode(error)) => {
                     log::warn!(
                         "[duc2pdf] Failed to decode model thumbnail for {}: {}",
                         model.base.id,
@@ -2963,11 +2970,7 @@ impl ElementStreamer {
                     ));
                     return Ok(ops);
                 }
-            };
-
-            let embedded_image_id = match image_manager.embed_image(document, image) {
-                Ok(image_id) => image_id.0,
-                Err(error) => {
+                Err(ImageEmbedError::Embed(error)) => {
                     log::warn!(
                         "[duc2pdf] Failed to embed model thumbnail for {}: {}",
                         model.base.id,

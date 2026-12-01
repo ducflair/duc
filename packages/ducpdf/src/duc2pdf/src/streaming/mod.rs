@@ -1,4 +1,5 @@
 mod duplication_grid;
+mod model_source;
 pub mod emitter;
 pub mod pdf_background;
 pub mod pdf_line_head;

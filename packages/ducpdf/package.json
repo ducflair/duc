@@ -49,7 +49,7 @@
     "clean": "rm -rf dist pkg",
     "gen:docs": "bunx typedoc",
     "dev:docs": "bun run gen:docs && python3 -m http.server 8243 --directory docs",
-    "test": "bun run build:wasm && bun test",
+    "test": "bun run build:wasm && bun run copy:wasm-to-dist && bun test",
     "test:rs": "cd src/duc2pdf && cargo test",
     "test:duc2pdf": "cd src/duc2pdf && cargo test"
   },

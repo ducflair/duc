@@ -42,20 +42,21 @@ pub(super) fn model_view(v: &Viewport) -> bool {
     v.id != 1 && !overall && v.status.is_on && v.width > 0. && v.height > 0. && v.view_height > 0.
 }
 
-pub(super) fn emitted_name_candidates(
+pub(super) fn legacy_emitted_layouts<'a>(
     doc: &CadDocument,
-    layouts: &[&Layout],
+    layouts: &[&'a Layout],
     count: usize,
-) -> Vec<String> {
+) -> Vec<&'a Layout> {
     if layouts.len() == count {
-        return layouts.iter().map(|l| l.name.clone()).collect();
+        return layouts.to_vec();
     }
     if count == 0 {
         return vec![];
     }
     let mut cache = HashMap::new();
-    layouts
+    let candidates: Vec<_> = layouts
         .iter()
+        .copied()
         .filter(|layout| {
             let Some(block) = block_name(doc, layout) else {
                 return false;
@@ -68,12 +69,17 @@ pub(super) fn emitted_name_candidates(
                 if !model_view(v) {
                     continue;
                 }
+                let (sin, cos) = (-v.twist_angle).sin_cos();
+                let cx = v.view_target.x + v.view_center.x * cos - v.view_center.y * sin;
+                let cy = v.view_target.y + v.view_center.x * sin + v.view_center.y * cos;
                 let w = v.view_height * v.width / v.height;
+                let half_w = (w * cos.abs() + v.view_height * sin.abs()) / 2.;
+                let half_h = (w * sin.abs() + v.view_height * cos.abs()) / 2.;
                 views.push(BoundingBox {
-                    min_x: v.view_center.x - w / 2.,
-                    max_x: v.view_center.x + w / 2.,
-                    min_y: v.view_center.y - v.view_height / 2.,
-                    max_y: v.view_center.y + v.view_height / 2.,
+                    min_x: cx - half_w,
+                    max_x: cx + half_w,
+                    min_y: cy - half_h,
+                    max_y: cy + half_h,
                 });
             }
             // dwgpdf 1.0 uses twenty model hits for viewport-only tabs.
@@ -92,6 +98,10 @@ pub(super) fn emitted_name_candidates(
             }
             false
         })
-        .map(|l| l.name.clone())
-        .collect()
+        .collect();
+    if candidates.len() == count {
+        candidates
+    } else {
+        Vec::new()
+    }
 }
