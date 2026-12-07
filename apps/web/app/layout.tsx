@@ -70,14 +70,6 @@ export default function Layout({ children }: { children: ReactNode }) {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        {process.env.NODE_ENV === 'production' && (
-          <Script
-            defer
-            src="https://umami-liart-kappa.vercel.app/script.js"
-            data-website-id="dbb88890-f4f6-45b1-8970-cb5d7d7b02b6"
-            data-domains="duc.ducflair.com,"
-          />
-        )}
         <RootProvider
           search={{
             links: [
