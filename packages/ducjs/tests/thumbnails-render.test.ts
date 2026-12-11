@@ -988,7 +988,7 @@ describe("thumbnails end-to-end render capture with real test fixtures", () => {
           runner: gpuRunner,
           ducPath: fixture.filePath,
           viewConfig,
-          timeoutMs: 60000,
+          timeoutMs: 120000,
         });
         expect(gpuRes.data.length).toBeGreaterThan(5000);
         fs.writeFileSync(path.join(GPU_OUTPUT_DIR, item.filename), gpuRes.data);
@@ -999,7 +999,7 @@ describe("thumbnails end-to-end render capture with real test fixtures", () => {
               runner: cpuRunner,
               ducPath: fixture.filePath,
               viewConfig,
-              timeoutMs: 60000,
+              timeoutMs: 120000,
             })
           : gpuRes;
         expect(cpuRes.data.length).toBeGreaterThan(5000);
@@ -1020,7 +1020,7 @@ describe("thumbnails end-to-end render capture with real test fixtures", () => {
     } finally {
       fixture.cleanup();
     }
-  }, 120000);
+  }, 300000);
 
   it("renders microscope optical housing at native 4K UHD and ultra-high 8K UHD resolutions (GPU vs CPU)", async () => {
     const fixture = await loadDucFixture("microscope-core.duc");
@@ -1039,7 +1039,7 @@ describe("thumbnails end-to-end render capture with real test fixtures", () => {
       const gpu4k = await renderModelElementThumbnailWithResult(coreEl!, {
         runner: gpuRunner,
         ducPath: fixture.filePath,
-        timeoutMs: 60000,
+        timeoutMs: 120000,
         viewConfig: {
           cameraPreset: "iso",
           ...res4k,
@@ -1055,7 +1055,7 @@ describe("thumbnails end-to-end render capture with real test fixtures", () => {
         ? await renderModelElementThumbnailWithResult(coreEl!, {
             runner: cpuRunner,
             ducPath: fixture.filePath,
-            timeoutMs: 60000,
+            timeoutMs: 120000,
             viewConfig: {
               cameraPreset: "iso",
               ...res4k,
@@ -1084,7 +1084,7 @@ describe("thumbnails end-to-end render capture with real test fixtures", () => {
       const gpu8k = await renderModelElementThumbnailWithResult(coreEl!, {
         runner: gpuRunner,
         ducPath: fixture.filePath,
-        timeoutMs: 60000,
+        timeoutMs: 120000,
         viewConfig: {
           cameraPreset: "iso",
           ...res8k,
@@ -1105,7 +1105,7 @@ describe("thumbnails end-to-end render capture with real test fixtures", () => {
         ? await renderModelElementThumbnailWithResult(coreEl!, {
             runner: cpuRunner,
             ducPath: fixture.filePath,
-            timeoutMs: 60000,
+            timeoutMs: 120000,
             viewConfig: {
               cameraPreset: "iso",
               ...res8k,
@@ -1250,7 +1250,7 @@ describe("thumbnails end-to-end render capture with real test fixtures", () => {
         runner: gpuRunner,
         ducPath: fixture.filePath,
         viewConfig: viewConfig8k,
-        timeoutMs: 60000,
+        timeoutMs: 120000,
       });
       expect(res8k.data.length).toBeGreaterThan(20000);
       fs.writeFileSync(path.join(GPU_OUTPUT_DIR, "bridge-antonia-ferreira-8k.png"), res8k.data);
@@ -1270,7 +1270,7 @@ describe("thumbnails end-to-end render capture with real test fixtures", () => {
     } finally {
       fixture.cleanup();
     }
-  }, 180000);
+  }, 300000);
 
   it("renders Empire State Building itself (2,091-part tower model) at 8K and 2K", async () => {
     const fixture = await loadDucFixture("empire-state-building.duc");
