@@ -277,10 +277,33 @@ function applyZoomToPreparedState(state: unknown, zoom?: number): unknown {
   };
 }
 
+/** The arguments of the WebAssembly `convert_exported_data_to_pdf_wasm` call, for a native host. */
+export interface DucPdfConversionInput {
+  state: unknown;
+  offsetX?: number;
+  offsetY?: number;
+  width?: number;
+  height?: number;
+  backgroundColor?: string;
+  scale?: number;
+  fonts: Map<string, Uint8Array>;
+}
+
+/**
+ * Runs duc2pdf's `convert_exported_data_to_pdf_payload` elsewhere, for example natively, and
+ * returns its bytes (a PDF or an `ERROR:` payload) unchanged.
+ */
+export type DucPdfConverter = (input: DucPdfConversionInput) => Promise<Uint8Array>;
+
+/**
+ * `convert` replaces only the WebAssembly call: preparation, fonts and result handling stay
+ * identical, so a native duc2pdf built from these sources produces the same PDF.
+ */
 export async function convertDucToPdf(
   source: DucPdfSource,
   options?: ConversionOptions,
-  debugMode: boolean = false
+  debugMode: boolean = false,
+  convert?: DucPdfConverter,
 ): Promise<PdfConversionResult> {
   const fontWarnings: string[] = [];
   try {
@@ -291,7 +314,7 @@ export async function convertDucToPdf(
       debugConversionState(prepared.state as ExportedDataState, options);
     }
 
-    const wasm = await initWasm();
+    const wasm = convert ? null : await initWasm();
 
     let fontMap = new Map<string, Uint8Array>();
     try {
@@ -304,15 +327,25 @@ export async function convertDucToPdf(
 
     const backgroundColor = options?.backgroundColor ? options.backgroundColor.trim() : prepared.backgroundColor;
     const rustState = applyZoomToPreparedState(prepared.state, options?.zoom);
-    const result: Uint8Array = wasm.convert_exported_data_to_pdf_wasm(
-      rustState,
-      options?.offsetX,
-      options?.offsetY,
-      typeof options?.width === 'number' ? options.width : undefined,
-      typeof options?.height === 'number' ? options.height : undefined,
-      backgroundColor === undefined ? undefined : backgroundColor,
-      typeof options?.scale === 'number' ? options.scale : undefined,
-      fontMap,
+    const input: DucPdfConversionInput = {
+      state: rustState,
+      offsetX: options?.offsetX,
+      offsetY: options?.offsetY,
+      width: typeof options?.width === 'number' ? options.width : undefined,
+      height: typeof options?.height === 'number' ? options.height : undefined,
+      backgroundColor: backgroundColor === undefined ? undefined : backgroundColor,
+      scale: typeof options?.scale === 'number' ? options.scale : undefined,
+      fonts: fontMap,
+    };
+    const result: Uint8Array = convert ? await convert(input) : wasm.convert_exported_data_to_pdf_wasm(
+      input.state,
+      input.offsetX,
+      input.offsetY,
+      input.width,
+      input.height,
+      input.backgroundColor,
+      input.scale,
+      input.fonts,
     );
 
     // Check if conversion was successful

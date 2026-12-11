@@ -46,10 +46,15 @@ export interface SvgDocument {
 /**
  * Convert PDF bytes to SVG pages using hayro-svg WASM.
  */
-export async function convertPdfToSvg(pdfData: Uint8Array): Promise<SvgDocument> {
-  const wasm = await initWasm();
-
-  const resultJson = wasm.convert_pdf_to_svg_rs(pdfData);
+/**
+ * `convert` replaces only the WebAssembly call with pdf2svg's `convert_pdf_to_svg_json` run
+ * elsewhere, for example natively; it returns the same JSON document.
+ */
+export async function convertPdfToSvg(
+  pdfData: Uint8Array,
+  convert?: (pdfData: Uint8Array) => Promise<string>,
+): Promise<SvgDocument> {
+  const resultJson = convert ? await convert(pdfData) : (await initWasm()).convert_pdf_to_svg_rs(pdfData);
   const result: SvgDocument = JSON.parse(resultJson);
 
   return result;

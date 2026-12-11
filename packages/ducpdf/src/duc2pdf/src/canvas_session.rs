@@ -5,8 +5,9 @@ use duc::types::{DucElementEnum, ExportedDataState};
 use std::collections::{HashMap, HashSet};
 use wasm_bindgen::prelude::*;
 
-#[wasm_bindgen]
-pub struct CanvasPdfSession {
+/// The canvas compiler without JavaScript types, so native hosts run the same session the
+/// WebAssembly binding wraps.
+pub struct CanvasSession {
     state: ExportedDataState,
     sequence: u32,
     fonts: HashMap<String, Vec<u8>>,
@@ -14,16 +15,14 @@ pub struct CanvasPdfSession {
     images: SharedImageCache,
 }
 
-#[wasm_bindgen]
-impl CanvasPdfSession {
-    #[wasm_bindgen(constructor)]
-    pub fn new(state: JsValue, fonts: JsValue) -> Result<CanvasPdfSession, JsValue> {
-        Ok(Self {
-            state: crate::deserialize_exported_data(state).map_err(|e| JsValue::from_str(&e))?,
+impl CanvasSession {
+    pub fn new(state: ExportedDataState, fonts: HashMap<String, Vec<u8>>) -> Self {
+        Self {
+            state,
             sequence: 0,
-            fonts: crate::deserialize_font_map(fonts),
+            fonts,
             images: EncodedImageCache::shared(SESSION_IMAGE_CACHE_BYTES),
-        })
+        }
     }
 
     /// Metadata is replaced; element and revision bodies are upserted independently.
@@ -31,16 +30,14 @@ impl CanvasPdfSession {
         &mut self,
         expected: u32,
         sequence: u32,
-        patch: JsValue,
+        mut next: ExportedDataState,
         removed: Vec<String>,
-        fonts: JsValue,
+        fonts: HashMap<String, Vec<u8>>,
         retained_revisions: Option<Vec<String>>,
-    ) -> Result<(), JsValue> {
+    ) -> Result<(), String> {
         if expected != self.sequence || expected.checked_add(1) != Some(sequence) {
-            return Err(JsValue::from_str("Canvas PDF sequence mismatch"));
+            return Err("Canvas PDF sequence mismatch".into());
         }
-        let mut next =
-            crate::deserialize_exported_data(patch).map_err(|e| JsValue::from_str(&e))?;
         let replaced: HashSet<_> = next
             .elements
             .iter()
@@ -69,7 +66,7 @@ impl CanvasPdfSession {
         }
         next.external_files_data = Some(data);
         self.state = next;
-        self.fonts.extend(crate::deserialize_font_map(fonts));
+        self.fonts.extend(fonts);
         self.sequence = sequence;
         Ok(())
     }
@@ -82,13 +79,13 @@ impl CanvasPdfSession {
         y: f64,
         width: f64,
         height: f64,
-    ) -> Result<Vec<u8>, JsValue> {
+    ) -> Result<Vec<u8>, String> {
         if sequence != self.sequence
             || ![x, y, width, height].iter().all(|n| n.is_finite())
             || width <= 0.0
             || height <= 0.0
         {
-            return Err(JsValue::from_str("Invalid canvas region or sequence"));
+            return Err("Invalid canvas region or sequence".into());
         }
         let wanted: HashSet<_> = ids.into_iter().collect();
         let elements: Vec<_> = self
@@ -187,7 +184,7 @@ impl CanvasPdfSession {
             self.fonts.clone(),
             Some(self.images.clone()),
         )
-        .map_err(|e| JsValue::from_str(&e.to_string()))
+        .map_err(|e| e.to_string())
     }
 
     pub fn emit_tile_commands(
@@ -199,14 +196,14 @@ impl CanvasPdfSession {
         tile_w: f64,
         tile_h: f64,
         scale: f64,
-    ) -> Result<Vec<u32>, JsValue> {
+    ) -> Result<Vec<u32>, String> {
         if sequence != self.sequence
             || ![tile_x, tile_y, tile_w, tile_h, scale].iter().all(|n| n.is_finite())
             || tile_w <= 0.0
             || tile_h <= 0.0
             || scale <= 0.0
         {
-            return Err(JsValue::from_str("Invalid tile region or sequence"));
+            return Err("Invalid tile region or sequence".into());
         }
 
         let filter_by_ids = !ids.is_empty();
@@ -236,7 +233,72 @@ impl CanvasPdfSession {
             tile_h,
             scale,
         )
-        .map_err(|e| JsValue::from_str(&e.to_string()))
+        .map_err(|e| e.to_string())
     }
 }
 
+#[wasm_bindgen]
+pub struct CanvasPdfSession {
+    inner: CanvasSession,
+}
+
+#[wasm_bindgen]
+impl CanvasPdfSession {
+    #[wasm_bindgen(constructor)]
+    pub fn new(state: JsValue, fonts: JsValue) -> Result<CanvasPdfSession, JsValue> {
+        Ok(Self {
+            inner: CanvasSession::new(
+                crate::deserialize_exported_data(state).map_err(|e| JsValue::from_str(&e))?,
+                crate::deserialize_font_map(fonts),
+            ),
+        })
+    }
+
+    /// Metadata is replaced; element and revision bodies are upserted independently.
+    pub fn apply_patch(
+        &mut self,
+        expected: u32,
+        sequence: u32,
+        patch: JsValue,
+        removed: Vec<String>,
+        fonts: JsValue,
+        retained_revisions: Option<Vec<String>>,
+    ) -> Result<(), JsValue> {
+        if expected != self.inner.sequence || expected.checked_add(1) != Some(sequence) {
+            return Err(JsValue::from_str("Canvas PDF sequence mismatch"));
+        }
+        let next = crate::deserialize_exported_data(patch).map_err(|e| JsValue::from_str(&e))?;
+        self.inner
+            .apply_patch(expected, sequence, next, removed, crate::deserialize_font_map(fonts), retained_revisions)
+            .map_err(|e| JsValue::from_str(&e))
+    }
+
+    pub fn compile_region(
+        &self,
+        sequence: u32,
+        ids: Vec<String>,
+        x: f64,
+        y: f64,
+        width: f64,
+        height: f64,
+    ) -> Result<Vec<u8>, JsValue> {
+        self.inner
+            .compile_region(sequence, ids, x, y, width, height)
+            .map_err(|e| JsValue::from_str(&e))
+    }
+
+    pub fn emit_tile_commands(
+        &self,
+        sequence: u32,
+        ids: Vec<String>,
+        tile_x: f64,
+        tile_y: f64,
+        tile_w: f64,
+        tile_h: f64,
+        scale: f64,
+    ) -> Result<Vec<u32>, JsValue> {
+        self.inner
+            .emit_tile_commands(sequence, ids, tile_x, tile_y, tile_w, tile_h, scale)
+            .map_err(|e| JsValue::from_str(&e))
+    }
+}

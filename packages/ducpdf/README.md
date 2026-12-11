@@ -21,6 +21,20 @@
 
 For detailed documentation, including all available types and utility functions, visit our [Documentation](https://duc.ducflair.com).
 
+## Native hosts
+
+The package also ships Rust sources for hosts that compile natively depending on it by path:
+
+- `native/`: the source-document crate (`duc-source-document`).
+- `native-canvas/`: the canvas compiler (`CanvasSession`) built from the same sources as the
+  bundled WebAssembly, with a copy of ducrs. `bun run build:native` generates it, and `npm pack`
+  regenerates it before publishing. It is not committed.
+
+`convertDucToPdf(source, options, debugMode, convert)` accepts a converter for its single
+WebAssembly call. A native host runs duc2pdf's `convert_exported_data_to_pdf_payload` with the
+same arguments and returns its bytes unchanged, so preparation, fonts and error handling stay
+identical.
+
 ## Tools
 
 - [Playground](https://scopture.com/w/hollow): Experiment with the `duc` format in a live environment.

@@ -381,58 +381,53 @@ fn deserialize_exported_data(
         .map_err(|e| format!("Failed to deserialize exported data: {}", e))
 }
 
-#[wasm_bindgen]
-pub fn convert_exported_data_to_pdf_wasm(
-    exported_data_js: JsValue,
+/// The `ValidationError` payload `convert_exported_data_to_pdf_wasm` returns for invalid
+/// export dimensions, or `None` when they are valid.
+pub fn export_dimensions_error(width: Option<f64>, height: Option<f64>) -> Option<Vec<u8>> {
+    for (name, value) in [("width", width), ("height", height)] {
+        if let Some(value) = value {
+            if !value.is_finite() || value <= 0.0 {
+                let label = if name == "width" { "Invalid width" } else { "Invalid height" };
+                let error_info = error_handling::WasmErrorInfo {
+                    error: format!("{label}: {}", value),
+                    error_type: "ValidationError".to_string(),
+                    details: format!("{name} must be a positive finite number, got {}", value),
+                    duc_data_length: 0,
+                    conversion_context: None,
+                };
+                return Some(error_handling::error_to_wasm_bytes(&error_info));
+            }
+        }
+    }
+    None
+}
+
+/// The `ValidationError` payload for document state that could not be deserialized.
+pub fn exported_data_error(details: String) -> Vec<u8> {
+    let error_info = error_handling::WasmErrorInfo {
+        error: details.clone(),
+        error_type: "ValidationError".to_string(),
+        details,
+        duc_data_length: 0,
+        conversion_context: None,
+    };
+    error_handling::error_to_wasm_bytes(&error_info)
+}
+
+/// Converts deserialized document state exactly as `convert_exported_data_to_pdf_wasm` does
+/// after validating its arguments: the PDF, or an `ERROR:` payload. Native hosts call it
+/// directly so their output matches the WebAssembly export byte for byte.
+#[allow(clippy::too_many_arguments)]
+pub fn convert_exported_data_to_pdf_payload(
+    exported_data: duc::types::ExportedDataState,
     offset_x: Option<f64>,
     offset_y: Option<f64>,
     width: Option<f64>,
     height: Option<f64>,
     background_color: Option<String>,
     scale: Option<f64>,
-    font_map_js: JsValue,
+    font_data: HashMap<String, Vec<u8>>,
 ) -> Vec<u8> {
-    if let Some(w) = width {
-        if !w.is_finite() || w <= 0.0 {
-            let error_info = error_handling::WasmErrorInfo {
-                error: format!("Invalid width: {}", w),
-                error_type: "ValidationError".to_string(),
-                details: format!("width must be a positive finite number, got {}", w),
-                duc_data_length: 0,
-                conversion_context: None,
-            };
-            return error_handling::error_to_wasm_bytes(&error_info);
-        }
-    }
-
-    if let Some(h) = height {
-        if !h.is_finite() || h <= 0.0 {
-            let error_info = error_handling::WasmErrorInfo {
-                error: format!("Invalid height: {}", h),
-                error_type: "ValidationError".to_string(),
-                details: format!("height must be a positive finite number, got {}", h),
-                duc_data_length: 0,
-                conversion_context: None,
-            };
-            return error_handling::error_to_wasm_bytes(&error_info);
-        }
-    }
-
-    let exported_data = match deserialize_exported_data(exported_data_js) {
-        Ok(data) => data,
-        Err(details) => {
-            let error_info = error_handling::WasmErrorInfo {
-                error: details.clone(),
-                error_type: "ValidationError".to_string(),
-                details,
-                duc_data_length: 0,
-                conversion_context: None,
-            };
-            return error_handling::error_to_wasm_bytes(&error_info);
-        }
-    };
-
-    let font_data = deserialize_font_map(font_map_js);
     let normalized_background = normalize_background_color(background_color);
 
     let mode = if offset_x.is_some() || offset_y.is_some() {
@@ -461,6 +456,30 @@ pub fn convert_exported_data_to_pdf_wasm(
             error_handling::error_to_wasm_bytes(&error_info)
         }
     }
+}
+
+#[wasm_bindgen]
+pub fn convert_exported_data_to_pdf_wasm(
+    exported_data_js: JsValue,
+    offset_x: Option<f64>,
+    offset_y: Option<f64>,
+    width: Option<f64>,
+    height: Option<f64>,
+    background_color: Option<String>,
+    scale: Option<f64>,
+    font_map_js: JsValue,
+) -> Vec<u8> {
+    if let Some(error) = export_dimensions_error(width, height) {
+        return error;
+    }
+
+    let exported_data = match deserialize_exported_data(exported_data_js) {
+        Ok(data) => data,
+        Err(details) => return exported_data_error(details),
+    };
+
+    let font_data = deserialize_font_map(font_map_js);
+    convert_exported_data_to_pdf_payload(exported_data, offset_x, offset_y, width, height, background_color, scale, font_data)
 }
 
 #[cfg(test)]

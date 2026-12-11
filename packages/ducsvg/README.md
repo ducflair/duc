@@ -20,6 +20,13 @@
 
 For detailed documentation, including all available types and utility functions, visit our [Documentation](https://duc.ducflair.com).
 
+## Native hosts
+
+The package publishes the Rust sources of its PDF-to-SVG step (`src/pdf2svg`), so a native host
+can depend on them by path. `convertPdfToSvg(pdf, convert)` and `ducToSvg(source, options,
+{ pdf, svg })` accept converters for their WebAssembly calls; pdf2svg's
+`convert_pdf_to_svg_json` returns the same JSON document.
+
 ## Tools
 
 - [Playground](https://scopture.com/w/hollow): Experiment with the `duc` format in a live environment.
