@@ -27,6 +27,18 @@
 </ul>
 <h2 id="documentation" class="tsd-anchor-link">Documentation<a href="#documentation" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>For detailed documentation, including all available types and utility functions, visit our <a href="https://duc.ducflair.com">Documentation</a>.</p>
+<h2 id="native-hosts" class="tsd-anchor-link">Native hosts<a href="#native-hosts" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>The package also ships Rust sources for hosts that compile natively depending on it by path:</p>
+<ul>
+<li><code>native/</code>: the source-document crate (<code>duc-source-document</code>).</li>
+<li><code>native-canvas/</code>: the canvas compiler (<code>CanvasSession</code>) built from the same sources as the
+bundled WebAssembly, with a copy of ducrs. <code>bun run build:native</code> generates it, and <code>npm pack</code>
+regenerates it before publishing. It is not committed.</li>
+</ul>
+<p><code>convertDucToPdf(source, options, debugMode, convert)</code> accepts a converter for its single
+WebAssembly call. A native host runs duc2pdf's <code>convert_exported_data_to_pdf_payload</code> with the
+same arguments and returns its bytes unchanged, so preparation, fonts and error handling stay
+identical.</p>
 <h2 id="tools" class="tsd-anchor-link">Tools<a href="#tools" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <ul>
 <li><a href="https://scopture.com/w/hollow">Playground</a>: Experiment with the <code>duc</code> format in a live environment.</li>
@@ -54,6 +66,7 @@
 <div class="tsd-accordion-details"><a href="#ducpdf"><span>ducpdf</span></a>
 <ul>
 <li><a href="#documentation"><span>Documentation</span></a></li>
+<li><a href="#native-hosts"><span>Native hosts</span></a></li>
 <li><a href="#tools"><span>Tools</span></a></li>
 <li><a href="#contributing"><span>Contributing</span></a></li>
 <li><a href="#license"><span>License</span></a></li></ul></div></details></div>

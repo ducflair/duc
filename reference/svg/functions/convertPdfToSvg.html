@@ -13,17 +13,19 @@
 <section class="tsd-panel">
 <ul class="tsd-signatures">
 <li class="">
-<div class="tsd-signature tsd-anchor-link" id="convertpdftosvg"><span class="tsd-kind-call-signature">convertPdfToSvg</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">pdfData</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Uint8Array</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/SvgDocument.html" class="tsd-signature-type tsd-kind-interface">SvgDocument</a><span class="tsd-signature-symbol">&gt;</span><a href="#convertpdftosvg" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="convertpdftosvg"><span class="tsd-kind-call-signature">convertPdfToSvg</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">pdfData</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Uint8Array</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">convert</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">pdfData</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Uint8Array</span><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/SvgDocument.html" class="tsd-signature-type tsd-kind-interface">SvgDocument</a><span class="tsd-signature-symbol">&gt;</span><a href="#convertpdftosvg" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Convert PDF bytes to SVG pages using hayro-svg WASM.</p>
+<div class="tsd-comment tsd-typography"><p><code>convert</code> replaces only the WebAssembly call with pdf2svg's <code>convert_pdf_to_svg_json</code> run
+elsewhere, for example natively; it returns the same JSON document.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">pdfData</span>: <span class="tsd-signature-type">Uint8Array</span></span></li></ul></div>
+<li><span><span class="tsd-kind-parameter">pdfData</span>: <span class="tsd-signature-type">Uint8Array</span></span></li>
+<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">convert</span>: <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">pdfData</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Uint8Array</span><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">&gt;</span></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/SvgDocument.html" class="tsd-signature-type tsd-kind-interface">SvgDocument</a><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ducflair/duc/blob/0ea44870b6819098cbd2a9fb2f1ce1119f83b4a3/packages/ducsvg/src/pdf2svg/index.ts#L49">pdf2svg/index.ts:49</a></li></ul></aside></div></li></ul></section></div>
+<li>Defined in <a href="https://github.com/ducflair/duc/blob/8ecd654a53cd48254989d755d0b07a43dc7d4f92/packages/ducsvg/src/pdf2svg/index.ts#L53">pdf2svg/index.ts:53</a></li></ul></aside></div></li></ul></section></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

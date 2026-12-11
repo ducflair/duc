@@ -1313,389 +1313,408 @@
 <a href=#1313 id=1313 data-nosnippet>1313</a>    <span class="prelude-val">Ok</span>(())
 <a href=#1314 id=1314 data-nosnippet>1314</a>}
 <a href=#1315 id=1315 data-nosnippet>1315</a>
-<a href=#1316 id=1316 data-nosnippet>1316</a><span class="kw">fn </span>normalize_version_graph_metadata(graph: <span class="kw-2">&amp;mut </span>VersionGraph) {
-<a href=#1317 id=1317 data-nosnippet>1317</a>    <span class="kw">if </span>!graph.user_checkpoint_version_id.is_empty()
-<a href=#1318 id=1318 data-nosnippet>1318</a>        &amp;&amp; !graph
-<a href=#1319 id=1319 data-nosnippet>1319</a>            .checkpoints
-<a href=#1320 id=1320 data-nosnippet>1320</a>            .iter()
-<a href=#1321 id=1321 data-nosnippet>1321</a>            .any(|checkpoint| checkpoint.base.id == graph.user_checkpoint_version_id)
-<a href=#1322 id=1322 data-nosnippet>1322</a>    {
-<a href=#1323 id=1323 data-nosnippet>1323</a>        graph.user_checkpoint_version_id.clear();
-<a href=#1324 id=1324 data-nosnippet>1324</a>    }
-<a href=#1325 id=1325 data-nosnippet>1325</a>
-<a href=#1326 id=1326 data-nosnippet>1326</a>    graph.metadata.chain_count = <span class="kw">if </span>graph.chains.is_empty() {
-<a href=#1327 id=1327 data-nosnippet>1327</a>        <span class="number">1
-<a href=#1328 id=1328 data-nosnippet>1328</a>    </span>} <span class="kw">else </span>{
-<a href=#1329 id=1329 data-nosnippet>1329</a>        i32::try_from(graph.chains.len()).unwrap_or(i32::MAX)
-<a href=#1330 id=1330 data-nosnippet>1330</a>    };
-<a href=#1331 id=1331 data-nosnippet>1331</a>    graph.metadata.total_size = graph
-<a href=#1332 id=1332 data-nosnippet>1332</a>        .checkpoints
-<a href=#1333 id=1333 data-nosnippet>1333</a>        .iter()
-<a href=#1334 id=1334 data-nosnippet>1334</a>        .map(|checkpoint| checkpoint.size_bytes)
-<a href=#1335 id=1335 data-nosnippet>1335</a>        .chain(graph.deltas.iter().map(|delta| delta.size_bytes))
-<a href=#1336 id=1336 data-nosnippet>1336</a>        .fold(<span class="number">0_i64</span>, i64::saturating_add);
-<a href=#1337 id=1337 data-nosnippet>1337</a>
-<a href=#1338 id=1338 data-nosnippet>1338</a>    <span class="kw">let </span>latest_checkpoint = graph.checkpoints.iter().map(|checkpoint| {
-<a href=#1339 id=1339 data-nosnippet>1339</a>        (
-<a href=#1340 id=1340 data-nosnippet>1340</a>            checkpoint.version_number,
-<a href=#1341 id=1341 data-nosnippet>1341</a>            checkpoint.schema_version,
-<a href=#1342 id=1342 data-nosnippet>1342</a>            checkpoint.base.id.as_str(),
-<a href=#1343 id=1343 data-nosnippet>1343</a>        )
-<a href=#1344 id=1344 data-nosnippet>1344</a>    });
-<a href=#1345 id=1345 data-nosnippet>1345</a>    <span class="kw">let </span>latest_delta = graph.deltas.iter().map(|delta| {
-<a href=#1346 id=1346 data-nosnippet>1346</a>        (
-<a href=#1347 id=1347 data-nosnippet>1347</a>            delta.version_number,
-<a href=#1348 id=1348 data-nosnippet>1348</a>            delta.schema_version,
-<a href=#1349 id=1349 data-nosnippet>1349</a>            delta.base.id.as_str(),
-<a href=#1350 id=1350 data-nosnippet>1350</a>        )
-<a href=#1351 id=1351 data-nosnippet>1351</a>    });
-<a href=#1352 id=1352 data-nosnippet>1352</a>
-<a href=#1353 id=1353 data-nosnippet>1353</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>((version, schema_version, id)) = latest_checkpoint.chain(latest_delta).max() {
-<a href=#1354 id=1354 data-nosnippet>1354</a>        graph.latest_version_id = id.to_owned();
-<a href=#1355 id=1355 data-nosnippet>1355</a>        graph.metadata.current_version = version;
-<a href=#1356 id=1356 data-nosnippet>1356</a>        graph.metadata.current_schema_version = schema_version;
-<a href=#1357 id=1357 data-nosnippet>1357</a>    } <span class="kw">else </span>{
-<a href=#1358 id=1358 data-nosnippet>1358</a>        graph.latest_version_id.clear();
-<a href=#1359 id=1359 data-nosnippet>1359</a>        graph.metadata.current_version = <span class="number">0</span>;
-<a href=#1360 id=1360 data-nosnippet>1360</a>    }
-<a href=#1361 id=1361 data-nosnippet>1361</a>}
+<a href=#1316 id=1316 data-nosnippet>1316</a><span class="doccomment">/// The pointers and totals that describe a graph's stored versions, as
+<a href=#1317 id=1317 data-nosnippet>1317</a>/// `validate_version_graph_integrity` requires them.
+<a href=#1318 id=1318 data-nosnippet>1318</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">struct </span>NormalizedVersionGraphMetadata {
+<a href=#1319 id=1319 data-nosnippet>1319</a>    <span class="kw">pub </span>user_checkpoint_version_id: String,
+<a href=#1320 id=1320 data-nosnippet>1320</a>    <span class="kw">pub </span>latest_version_id: String,
+<a href=#1321 id=1321 data-nosnippet>1321</a>    <span class="kw">pub </span>metadata: VersionGraphMetadata,
+<a href=#1322 id=1322 data-nosnippet>1322</a>}
+<a href=#1323 id=1323 data-nosnippet>1323</a>
+<a href=#1324 id=1324 data-nosnippet>1324</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>normalized_version_graph_metadata(graph: <span class="kw-2">&amp;</span>VersionGraph) -&gt; NormalizedVersionGraphMetadata {
+<a href=#1325 id=1325 data-nosnippet>1325</a>    <span class="kw">let </span>user_checkpoint_version_id = <span class="kw">if </span>graph
+<a href=#1326 id=1326 data-nosnippet>1326</a>        .checkpoints
+<a href=#1327 id=1327 data-nosnippet>1327</a>        .iter()
+<a href=#1328 id=1328 data-nosnippet>1328</a>        .any(|checkpoint| checkpoint.base.id == graph.user_checkpoint_version_id)
+<a href=#1329 id=1329 data-nosnippet>1329</a>    {
+<a href=#1330 id=1330 data-nosnippet>1330</a>        graph.user_checkpoint_version_id.clone()
+<a href=#1331 id=1331 data-nosnippet>1331</a>    } <span class="kw">else </span>{
+<a href=#1332 id=1332 data-nosnippet>1332</a>        String::new()
+<a href=#1333 id=1333 data-nosnippet>1333</a>    };
+<a href=#1334 id=1334 data-nosnippet>1334</a>
+<a href=#1335 id=1335 data-nosnippet>1335</a>    <span class="kw">let </span><span class="kw-2">mut </span>metadata = graph.metadata.clone();
+<a href=#1336 id=1336 data-nosnippet>1336</a>    metadata.chain_count = <span class="kw">if </span>graph.chains.is_empty() {
+<a href=#1337 id=1337 data-nosnippet>1337</a>        <span class="number">1
+<a href=#1338 id=1338 data-nosnippet>1338</a>    </span>} <span class="kw">else </span>{
+<a href=#1339 id=1339 data-nosnippet>1339</a>        i32::try_from(graph.chains.len()).unwrap_or(i32::MAX)
+<a href=#1340 id=1340 data-nosnippet>1340</a>    };
+<a href=#1341 id=1341 data-nosnippet>1341</a>    metadata.total_size = graph
+<a href=#1342 id=1342 data-nosnippet>1342</a>        .checkpoints
+<a href=#1343 id=1343 data-nosnippet>1343</a>        .iter()
+<a href=#1344 id=1344 data-nosnippet>1344</a>        .map(|checkpoint| checkpoint.size_bytes)
+<a href=#1345 id=1345 data-nosnippet>1345</a>        .chain(graph.deltas.iter().map(|delta| delta.size_bytes))
+<a href=#1346 id=1346 data-nosnippet>1346</a>        .fold(<span class="number">0_i64</span>, i64::saturating_add);
+<a href=#1347 id=1347 data-nosnippet>1347</a>
+<a href=#1348 id=1348 data-nosnippet>1348</a>    <span class="kw">let </span>latest_checkpoint = graph.checkpoints.iter().map(|checkpoint| {
+<a href=#1349 id=1349 data-nosnippet>1349</a>        (
+<a href=#1350 id=1350 data-nosnippet>1350</a>            checkpoint.version_number,
+<a href=#1351 id=1351 data-nosnippet>1351</a>            checkpoint.schema_version,
+<a href=#1352 id=1352 data-nosnippet>1352</a>            checkpoint.base.id.as_str(),
+<a href=#1353 id=1353 data-nosnippet>1353</a>        )
+<a href=#1354 id=1354 data-nosnippet>1354</a>    });
+<a href=#1355 id=1355 data-nosnippet>1355</a>    <span class="kw">let </span>latest_delta = graph.deltas.iter().map(|delta| {
+<a href=#1356 id=1356 data-nosnippet>1356</a>        (
+<a href=#1357 id=1357 data-nosnippet>1357</a>            delta.version_number,
+<a href=#1358 id=1358 data-nosnippet>1358</a>            delta.schema_version,
+<a href=#1359 id=1359 data-nosnippet>1359</a>            delta.base.id.as_str(),
+<a href=#1360 id=1360 data-nosnippet>1360</a>        )
+<a href=#1361 id=1361 data-nosnippet>1361</a>    });
 <a href=#1362 id=1362 data-nosnippet>1362</a>
-<a href=#1363 id=1363 data-nosnippet>1363</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>read_checkpoint_data(
-<a href=#1364 id=1364 data-nosnippet>1364</a>    conn: <span class="kw-2">&amp;</span>rusqlite::Connection,
-<a href=#1365 id=1365 data-nosnippet>1365</a>    checkpoint_id: <span class="kw-2">&amp;</span>str,
-<a href=#1366 id=1366 data-nosnippet>1366</a>) -&gt; DbResult&lt;Vec&lt;u8&gt;&gt; {
-<a href=#1367 id=1367 data-nosnippet>1367</a>    <span class="kw">if </span>external_file_chunks::table_exists(conn, <span class="string">"checkpoint_data_chunks"</span>).map_err(DbError::from)<span class="question-mark">? </span>{
-<a href=#1368 id=1368 data-nosnippet>1368</a>        <span class="kw">let </span>data = external_file_chunks::read_checkpoint_data_chunks(conn, checkpoint_id)
-<a href=#1369 id=1369 data-nosnippet>1369</a>            .map_err(chunk_error_to_db)<span class="question-mark">?</span>;
-<a href=#1370 id=1370 data-nosnippet>1370</a>        <span class="kw">let </span>(expected_size, storage_key): (<span class="prelude-ty">Option</span>&lt;i64&gt;, <span class="prelude-ty">Option</span>&lt;String&gt;) = conn
-<a href=#1371 id=1371 data-nosnippet>1371</a>            .query_row(
-<a href=#1372 id=1372 data-nosnippet>1372</a>                <span class="string">"SELECT size_bytes, storage_key FROM checkpoints WHERE id = ?1"</span>,
-<a href=#1373 id=1373 data-nosnippet>1373</a>                [checkpoint_id],
-<a href=#1374 id=1374 data-nosnippet>1374</a>                |row| <span class="prelude-val">Ok</span>((row.get(<span class="number">0</span>)<span class="question-mark">?</span>, row.get(<span class="number">1</span>)<span class="question-mark">?</span>)),
-<a href=#1375 id=1375 data-nosnippet>1375</a>            )
-<a href=#1376 id=1376 data-nosnippet>1376</a>            .map_err(DbError::from)<span class="question-mark">?</span>;
-<a href=#1377 id=1377 data-nosnippet>1377</a>        <span class="kw">if </span>data.is_empty() &amp;&amp; storage_key.is_some() {
-<a href=#1378 id=1378 data-nosnippet>1378</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(version_control_error(<span class="macro">format!</span>(
-<a href=#1379 id=1379 data-nosnippet>1379</a>                <span class="string">"checkpoint {checkpoint_id} payload is stored externally and is not locally available"
-<a href=#1380 id=1380 data-nosnippet>1380</a>            </span>)));
-<a href=#1381 id=1381 data-nosnippet>1381</a>        }
-<a href=#1382 id=1382 data-nosnippet>1382</a>        validate_payload_size(<span class="string">"checkpoint"</span>, checkpoint_id, expected_size, data.len())<span class="question-mark">?</span>;
-<a href=#1383 id=1383 data-nosnippet>1383</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(data);
-<a href=#1384 id=1384 data-nosnippet>1384</a>    }
-<a href=#1385 id=1385 data-nosnippet>1385</a>
-<a href=#1386 id=1386 data-nosnippet>1386</a>    <span class="kw">if </span>external_file_chunks::column_exists(conn, <span class="string">"checkpoints"</span>, <span class="string">"data"</span>).map_err(DbError::from)<span class="question-mark">? </span>{
-<a href=#1387 id=1387 data-nosnippet>1387</a>        <span class="kw">return </span>conn
-<a href=#1388 id=1388 data-nosnippet>1388</a>            .query_row(
-<a href=#1389 id=1389 data-nosnippet>1389</a>                <span class="string">"SELECT data FROM checkpoints WHERE id = ?1"</span>,
-<a href=#1390 id=1390 data-nosnippet>1390</a>                [checkpoint_id],
-<a href=#1391 id=1391 data-nosnippet>1391</a>                |row| row.get::&lt;<span class="kw">_</span>, <span class="prelude-ty">Option</span>&lt;Vec&lt;u8&gt;&gt;&gt;(<span class="number">0</span>),
-<a href=#1392 id=1392 data-nosnippet>1392</a>            )
-<a href=#1393 id=1393 data-nosnippet>1393</a>            .map(|data| data.unwrap_or_default())
-<a href=#1394 id=1394 data-nosnippet>1394</a>            .map_err(DbError::from);
-<a href=#1395 id=1395 data-nosnippet>1395</a>    }
-<a href=#1396 id=1396 data-nosnippet>1396</a>
-<a href=#1397 id=1397 data-nosnippet>1397</a>    <span class="prelude-val">Ok</span>(Vec::new())
-<a href=#1398 id=1398 data-nosnippet>1398</a>}
-<a href=#1399 id=1399 data-nosnippet>1399</a>
-<a href=#1400 id=1400 data-nosnippet>1400</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>read_delta_changeset(
-<a href=#1401 id=1401 data-nosnippet>1401</a>    conn: <span class="kw-2">&amp;</span>rusqlite::Connection,
-<a href=#1402 id=1402 data-nosnippet>1402</a>    delta_id: <span class="kw-2">&amp;</span>str,
-<a href=#1403 id=1403 data-nosnippet>1403</a>) -&gt; DbResult&lt;Vec&lt;u8&gt;&gt; {
-<a href=#1404 id=1404 data-nosnippet>1404</a>    <span class="kw">if </span>external_file_chunks::table_exists(conn, <span class="string">"delta_changeset_chunks"</span>).map_err(DbError::from)<span class="question-mark">? </span>{
-<a href=#1405 id=1405 data-nosnippet>1405</a>        <span class="kw">let </span>changeset = external_file_chunks::read_delta_changeset_chunks(conn, delta_id)
-<a href=#1406 id=1406 data-nosnippet>1406</a>            .map_err(chunk_error_to_db)<span class="question-mark">?</span>;
-<a href=#1407 id=1407 data-nosnippet>1407</a>        <span class="kw">let </span>expected_size: <span class="prelude-ty">Option</span>&lt;i64&gt; = conn
-<a href=#1408 id=1408 data-nosnippet>1408</a>            .query_row(
-<a href=#1409 id=1409 data-nosnippet>1409</a>                <span class="string">"SELECT size_bytes FROM deltas WHERE id = ?1"</span>,
-<a href=#1410 id=1410 data-nosnippet>1410</a>                [delta_id],
-<a href=#1411 id=1411 data-nosnippet>1411</a>                |row| row.get(<span class="number">0</span>),
-<a href=#1412 id=1412 data-nosnippet>1412</a>            )
-<a href=#1413 id=1413 data-nosnippet>1413</a>            .map_err(DbError::from)<span class="question-mark">?</span>;
-<a href=#1414 id=1414 data-nosnippet>1414</a>        validate_payload_size(<span class="string">"delta"</span>, delta_id, expected_size, changeset.len())<span class="question-mark">?</span>;
-<a href=#1415 id=1415 data-nosnippet>1415</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(changeset);
-<a href=#1416 id=1416 data-nosnippet>1416</a>    }
-<a href=#1417 id=1417 data-nosnippet>1417</a>
-<a href=#1418 id=1418 data-nosnippet>1418</a>    <span class="kw">if </span>external_file_chunks::column_exists(conn, <span class="string">"deltas"</span>, <span class="string">"changeset"</span>).map_err(DbError::from)<span class="question-mark">? </span>{
-<a href=#1419 id=1419 data-nosnippet>1419</a>        <span class="kw">return </span>conn
-<a href=#1420 id=1420 data-nosnippet>1420</a>            .query_row(
-<a href=#1421 id=1421 data-nosnippet>1421</a>                <span class="string">"SELECT changeset FROM deltas WHERE id = ?1"</span>,
-<a href=#1422 id=1422 data-nosnippet>1422</a>                [delta_id],
-<a href=#1423 id=1423 data-nosnippet>1423</a>                |row| row.get::&lt;<span class="kw">_</span>, Vec&lt;u8&gt;&gt;(<span class="number">0</span>),
-<a href=#1424 id=1424 data-nosnippet>1424</a>            )
-<a href=#1425 id=1425 data-nosnippet>1425</a>            .map_err(DbError::from);
-<a href=#1426 id=1426 data-nosnippet>1426</a>    }
-<a href=#1427 id=1427 data-nosnippet>1427</a>
-<a href=#1428 id=1428 data-nosnippet>1428</a>    <span class="prelude-val">Ok</span>(Vec::new())
-<a href=#1429 id=1429 data-nosnippet>1429</a>}
-<a href=#1430 id=1430 data-nosnippet>1430</a>
-<a href=#1431 id=1431 data-nosnippet>1431</a><span class="kw">fn </span>validate_payload_size(
-<a href=#1432 id=1432 data-nosnippet>1432</a>    payload_type: <span class="kw-2">&amp;</span>str,
-<a href=#1433 id=1433 data-nosnippet>1433</a>    id: <span class="kw-2">&amp;</span>str,
-<a href=#1434 id=1434 data-nosnippet>1434</a>    expected_size: <span class="prelude-ty">Option</span>&lt;i64&gt;,
-<a href=#1435 id=1435 data-nosnippet>1435</a>    actual_size: usize,
-<a href=#1436 id=1436 data-nosnippet>1436</a>) -&gt; DbResult&lt;()&gt; {
-<a href=#1437 id=1437 data-nosnippet>1437</a>    <span class="kw">let </span><span class="prelude-val">Some</span>(expected_size) = expected_size <span class="kw">else </span>{
-<a href=#1438 id=1438 data-nosnippet>1438</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(());
-<a href=#1439 id=1439 data-nosnippet>1439</a>    };
-<a href=#1440 id=1440 data-nosnippet>1440</a>    <span class="kw">let </span>actual_size = i64::try_from(actual_size)
-<a href=#1441 id=1441 data-nosnippet>1441</a>        .map_err(|<span class="kw">_</span>| version_control_error(<span class="macro">format!</span>(<span class="string">"{payload_type} {id} payload is too large"</span>)))<span class="question-mark">?</span>;
-<a href=#1442 id=1442 data-nosnippet>1442</a>    <span class="kw">if </span>expected_size != actual_size {
-<a href=#1443 id=1443 data-nosnippet>1443</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(version_control_error(<span class="macro">format!</span>(
-<a href=#1444 id=1444 data-nosnippet>1444</a>            <span class="string">"{payload_type} {id} declares {expected_size} payload bytes but stores {actual_size}"
-<a href=#1445 id=1445 data-nosnippet>1445</a>        </span>)));
-<a href=#1446 id=1446 data-nosnippet>1446</a>    }
-<a href=#1447 id=1447 data-nosnippet>1447</a>    <span class="prelude-val">Ok</span>(())
+<a href=#1363 id=1363 data-nosnippet>1363</a>    <span class="kw">let </span>latest_version_id = <span class="kw">if let </span><span class="prelude-val">Some</span>((version, schema_version, id)) = latest_checkpoint.chain(latest_delta).max() {
+<a href=#1364 id=1364 data-nosnippet>1364</a>        metadata.current_version = version;
+<a href=#1365 id=1365 data-nosnippet>1365</a>        metadata.current_schema_version = schema_version;
+<a href=#1366 id=1366 data-nosnippet>1366</a>        id.to_owned()
+<a href=#1367 id=1367 data-nosnippet>1367</a>    } <span class="kw">else </span>{
+<a href=#1368 id=1368 data-nosnippet>1368</a>        metadata.current_version = <span class="number">0</span>;
+<a href=#1369 id=1369 data-nosnippet>1369</a>        String::new()
+<a href=#1370 id=1370 data-nosnippet>1370</a>    };
+<a href=#1371 id=1371 data-nosnippet>1371</a>
+<a href=#1372 id=1372 data-nosnippet>1372</a>    NormalizedVersionGraphMetadata { user_checkpoint_version_id, latest_version_id, metadata }
+<a href=#1373 id=1373 data-nosnippet>1373</a>}
+<a href=#1374 id=1374 data-nosnippet>1374</a>
+<a href=#1375 id=1375 data-nosnippet>1375</a><span class="kw">fn </span>normalize_version_graph_metadata(graph: <span class="kw-2">&amp;mut </span>VersionGraph) {
+<a href=#1376 id=1376 data-nosnippet>1376</a>    <span class="kw">let </span>normalized = normalized_version_graph_metadata(graph);
+<a href=#1377 id=1377 data-nosnippet>1377</a>    graph.user_checkpoint_version_id = normalized.user_checkpoint_version_id;
+<a href=#1378 id=1378 data-nosnippet>1378</a>    graph.latest_version_id = normalized.latest_version_id;
+<a href=#1379 id=1379 data-nosnippet>1379</a>    graph.metadata = normalized.metadata;
+<a href=#1380 id=1380 data-nosnippet>1380</a>}
+<a href=#1381 id=1381 data-nosnippet>1381</a>
+<a href=#1382 id=1382 data-nosnippet>1382</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>read_checkpoint_data(
+<a href=#1383 id=1383 data-nosnippet>1383</a>    conn: <span class="kw-2">&amp;</span>rusqlite::Connection,
+<a href=#1384 id=1384 data-nosnippet>1384</a>    checkpoint_id: <span class="kw-2">&amp;</span>str,
+<a href=#1385 id=1385 data-nosnippet>1385</a>) -&gt; DbResult&lt;Vec&lt;u8&gt;&gt; {
+<a href=#1386 id=1386 data-nosnippet>1386</a>    <span class="kw">if </span>external_file_chunks::table_exists(conn, <span class="string">"checkpoint_data_chunks"</span>).map_err(DbError::from)<span class="question-mark">? </span>{
+<a href=#1387 id=1387 data-nosnippet>1387</a>        <span class="kw">let </span>data = external_file_chunks::read_checkpoint_data_chunks(conn, checkpoint_id)
+<a href=#1388 id=1388 data-nosnippet>1388</a>            .map_err(chunk_error_to_db)<span class="question-mark">?</span>;
+<a href=#1389 id=1389 data-nosnippet>1389</a>        <span class="kw">let </span>(expected_size, storage_key): (<span class="prelude-ty">Option</span>&lt;i64&gt;, <span class="prelude-ty">Option</span>&lt;String&gt;) = conn
+<a href=#1390 id=1390 data-nosnippet>1390</a>            .query_row(
+<a href=#1391 id=1391 data-nosnippet>1391</a>                <span class="string">"SELECT size_bytes, storage_key FROM checkpoints WHERE id = ?1"</span>,
+<a href=#1392 id=1392 data-nosnippet>1392</a>                [checkpoint_id],
+<a href=#1393 id=1393 data-nosnippet>1393</a>                |row| <span class="prelude-val">Ok</span>((row.get(<span class="number">0</span>)<span class="question-mark">?</span>, row.get(<span class="number">1</span>)<span class="question-mark">?</span>)),
+<a href=#1394 id=1394 data-nosnippet>1394</a>            )
+<a href=#1395 id=1395 data-nosnippet>1395</a>            .map_err(DbError::from)<span class="question-mark">?</span>;
+<a href=#1396 id=1396 data-nosnippet>1396</a>        <span class="kw">if </span>data.is_empty() &amp;&amp; storage_key.is_some() {
+<a href=#1397 id=1397 data-nosnippet>1397</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(version_control_error(<span class="macro">format!</span>(
+<a href=#1398 id=1398 data-nosnippet>1398</a>                <span class="string">"checkpoint {checkpoint_id} payload is stored externally and is not locally available"
+<a href=#1399 id=1399 data-nosnippet>1399</a>            </span>)));
+<a href=#1400 id=1400 data-nosnippet>1400</a>        }
+<a href=#1401 id=1401 data-nosnippet>1401</a>        validate_payload_size(<span class="string">"checkpoint"</span>, checkpoint_id, expected_size, data.len())<span class="question-mark">?</span>;
+<a href=#1402 id=1402 data-nosnippet>1402</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(data);
+<a href=#1403 id=1403 data-nosnippet>1403</a>    }
+<a href=#1404 id=1404 data-nosnippet>1404</a>
+<a href=#1405 id=1405 data-nosnippet>1405</a>    <span class="kw">if </span>external_file_chunks::column_exists(conn, <span class="string">"checkpoints"</span>, <span class="string">"data"</span>).map_err(DbError::from)<span class="question-mark">? </span>{
+<a href=#1406 id=1406 data-nosnippet>1406</a>        <span class="kw">return </span>conn
+<a href=#1407 id=1407 data-nosnippet>1407</a>            .query_row(
+<a href=#1408 id=1408 data-nosnippet>1408</a>                <span class="string">"SELECT data FROM checkpoints WHERE id = ?1"</span>,
+<a href=#1409 id=1409 data-nosnippet>1409</a>                [checkpoint_id],
+<a href=#1410 id=1410 data-nosnippet>1410</a>                |row| row.get::&lt;<span class="kw">_</span>, <span class="prelude-ty">Option</span>&lt;Vec&lt;u8&gt;&gt;&gt;(<span class="number">0</span>),
+<a href=#1411 id=1411 data-nosnippet>1411</a>            )
+<a href=#1412 id=1412 data-nosnippet>1412</a>            .map(|data| data.unwrap_or_default())
+<a href=#1413 id=1413 data-nosnippet>1413</a>            .map_err(DbError::from);
+<a href=#1414 id=1414 data-nosnippet>1414</a>    }
+<a href=#1415 id=1415 data-nosnippet>1415</a>
+<a href=#1416 id=1416 data-nosnippet>1416</a>    <span class="prelude-val">Ok</span>(Vec::new())
+<a href=#1417 id=1417 data-nosnippet>1417</a>}
+<a href=#1418 id=1418 data-nosnippet>1418</a>
+<a href=#1419 id=1419 data-nosnippet>1419</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>read_delta_changeset(
+<a href=#1420 id=1420 data-nosnippet>1420</a>    conn: <span class="kw-2">&amp;</span>rusqlite::Connection,
+<a href=#1421 id=1421 data-nosnippet>1421</a>    delta_id: <span class="kw-2">&amp;</span>str,
+<a href=#1422 id=1422 data-nosnippet>1422</a>) -&gt; DbResult&lt;Vec&lt;u8&gt;&gt; {
+<a href=#1423 id=1423 data-nosnippet>1423</a>    <span class="kw">if </span>external_file_chunks::table_exists(conn, <span class="string">"delta_changeset_chunks"</span>).map_err(DbError::from)<span class="question-mark">? </span>{
+<a href=#1424 id=1424 data-nosnippet>1424</a>        <span class="kw">let </span>changeset = external_file_chunks::read_delta_changeset_chunks(conn, delta_id)
+<a href=#1425 id=1425 data-nosnippet>1425</a>            .map_err(chunk_error_to_db)<span class="question-mark">?</span>;
+<a href=#1426 id=1426 data-nosnippet>1426</a>        <span class="kw">let </span>expected_size: <span class="prelude-ty">Option</span>&lt;i64&gt; = conn
+<a href=#1427 id=1427 data-nosnippet>1427</a>            .query_row(
+<a href=#1428 id=1428 data-nosnippet>1428</a>                <span class="string">"SELECT size_bytes FROM deltas WHERE id = ?1"</span>,
+<a href=#1429 id=1429 data-nosnippet>1429</a>                [delta_id],
+<a href=#1430 id=1430 data-nosnippet>1430</a>                |row| row.get(<span class="number">0</span>),
+<a href=#1431 id=1431 data-nosnippet>1431</a>            )
+<a href=#1432 id=1432 data-nosnippet>1432</a>            .map_err(DbError::from)<span class="question-mark">?</span>;
+<a href=#1433 id=1433 data-nosnippet>1433</a>        validate_payload_size(<span class="string">"delta"</span>, delta_id, expected_size, changeset.len())<span class="question-mark">?</span>;
+<a href=#1434 id=1434 data-nosnippet>1434</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(changeset);
+<a href=#1435 id=1435 data-nosnippet>1435</a>    }
+<a href=#1436 id=1436 data-nosnippet>1436</a>
+<a href=#1437 id=1437 data-nosnippet>1437</a>    <span class="kw">if </span>external_file_chunks::column_exists(conn, <span class="string">"deltas"</span>, <span class="string">"changeset"</span>).map_err(DbError::from)<span class="question-mark">? </span>{
+<a href=#1438 id=1438 data-nosnippet>1438</a>        <span class="kw">return </span>conn
+<a href=#1439 id=1439 data-nosnippet>1439</a>            .query_row(
+<a href=#1440 id=1440 data-nosnippet>1440</a>                <span class="string">"SELECT changeset FROM deltas WHERE id = ?1"</span>,
+<a href=#1441 id=1441 data-nosnippet>1441</a>                [delta_id],
+<a href=#1442 id=1442 data-nosnippet>1442</a>                |row| row.get::&lt;<span class="kw">_</span>, Vec&lt;u8&gt;&gt;(<span class="number">0</span>),
+<a href=#1443 id=1443 data-nosnippet>1443</a>            )
+<a href=#1444 id=1444 data-nosnippet>1444</a>            .map_err(DbError::from);
+<a href=#1445 id=1445 data-nosnippet>1445</a>    }
+<a href=#1446 id=1446 data-nosnippet>1446</a>
+<a href=#1447 id=1447 data-nosnippet>1447</a>    <span class="prelude-val">Ok</span>(Vec::new())
 <a href=#1448 id=1448 data-nosnippet>1448</a>}
 <a href=#1449 id=1449 data-nosnippet>1449</a>
-<a href=#1450 id=1450 data-nosnippet>1450</a><span class="kw">fn </span>chunk_error_to_db(e: external_file_chunks::ExternalFileChunkError) -&gt; DbError {
-<a href=#1451 id=1451 data-nosnippet>1451</a>    <span class="kw">match </span>e {
-<a href=#1452 id=1452 data-nosnippet>1452</a>        external_file_chunks::ExternalFileChunkError::Sqlite(e) =&gt; DbError::Rusqlite(e),
-<a href=#1453 id=1453 data-nosnippet>1453</a>        external_file_chunks::ExternalFileChunkError::Io(e) =&gt; DbError::Bootstrap(e.to_string()),
-<a href=#1454 id=1454 data-nosnippet>1454</a>        external_file_chunks::ExternalFileChunkError::InvalidData(e) =&gt; DbError::Bootstrap(e),
-<a href=#1455 id=1455 data-nosnippet>1455</a>    }
-<a href=#1456 id=1456 data-nosnippet>1456</a>}
-<a href=#1457 id=1457 data-nosnippet>1457</a>
-<a href=#1458 id=1458 data-nosnippet>1458</a><span class="comment">// ────────────────────────────────────────────────────────────────────────────
-<a href=#1459 id=1459 data-nosnippet>1459</a>// Compression utilities
-<a href=#1460 id=1460 data-nosnippet>1460</a>// ────────────────────────────────────────────────────────────────────────────
-<a href=#1461 id=1461 data-nosnippet>1461</a>
-<a href=#1462 id=1462 data-nosnippet>1462</a></span><span class="kw">const </span>GZIP_MAGIC: <span class="kw-2">&amp;</span>[u8] = <span class="kw-2">&amp;</span>[<span class="number">0x1f</span>, <span class="number">0x8b</span>];
-<a href=#1463 id=1463 data-nosnippet>1463</a><span class="kw">const </span>SQLITE_HEADER_MAGIC: <span class="kw-2">&amp;</span>[u8; <span class="number">16</span>] = <span class="string">b"SQLite format 3\0"</span>;
-<a href=#1464 id=1464 data-nosnippet>1464</a>
-<a href=#1465 id=1465 data-nosnippet>1465</a><span class="doccomment">/// Returns true if the buffer starts with the gzip magic header.
-<a href=#1466 id=1466 data-nosnippet>1466</a></span><span class="attr">#[inline]
-<a href=#1467 id=1467 data-nosnippet>1467</a></span><span class="kw">fn </span>is_gzip_header(buf: <span class="kw-2">&amp;</span>[u8]) -&gt; bool {
-<a href=#1468 id=1468 data-nosnippet>1468</a>    buf.starts_with(GZIP_MAGIC)
-<a href=#1469 id=1469 data-nosnippet>1469</a>}
-<a href=#1470 id=1470 data-nosnippet>1470</a>
-<a href=#1471 id=1471 data-nosnippet>1471</a><span class="attr">#[inline]
-<a href=#1472 id=1472 data-nosnippet>1472</a></span><span class="kw">fn </span>is_sqlite_header(buf: <span class="kw-2">&amp;</span>[u8]) -&gt; bool {
-<a href=#1473 id=1473 data-nosnippet>1473</a>    buf.len() &gt;= SQLITE_HEADER_MAGIC.len()
-<a href=#1474 id=1474 data-nosnippet>1474</a>        &amp;&amp; <span class="kw-2">&amp;</span>buf[..SQLITE_HEADER_MAGIC.len()] == SQLITE_HEADER_MAGIC
+<a href=#1450 id=1450 data-nosnippet>1450</a><span class="kw">fn </span>validate_payload_size(
+<a href=#1451 id=1451 data-nosnippet>1451</a>    payload_type: <span class="kw-2">&amp;</span>str,
+<a href=#1452 id=1452 data-nosnippet>1452</a>    id: <span class="kw-2">&amp;</span>str,
+<a href=#1453 id=1453 data-nosnippet>1453</a>    expected_size: <span class="prelude-ty">Option</span>&lt;i64&gt;,
+<a href=#1454 id=1454 data-nosnippet>1454</a>    actual_size: usize,
+<a href=#1455 id=1455 data-nosnippet>1455</a>) -&gt; DbResult&lt;()&gt; {
+<a href=#1456 id=1456 data-nosnippet>1456</a>    <span class="kw">let </span><span class="prelude-val">Some</span>(expected_size) = expected_size <span class="kw">else </span>{
+<a href=#1457 id=1457 data-nosnippet>1457</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(());
+<a href=#1458 id=1458 data-nosnippet>1458</a>    };
+<a href=#1459 id=1459 data-nosnippet>1459</a>    <span class="kw">let </span>actual_size = i64::try_from(actual_size)
+<a href=#1460 id=1460 data-nosnippet>1460</a>        .map_err(|<span class="kw">_</span>| version_control_error(<span class="macro">format!</span>(<span class="string">"{payload_type} {id} payload is too large"</span>)))<span class="question-mark">?</span>;
+<a href=#1461 id=1461 data-nosnippet>1461</a>    <span class="kw">if </span>expected_size != actual_size {
+<a href=#1462 id=1462 data-nosnippet>1462</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(version_control_error(<span class="macro">format!</span>(
+<a href=#1463 id=1463 data-nosnippet>1463</a>            <span class="string">"{payload_type} {id} declares {expected_size} payload bytes but stores {actual_size}"
+<a href=#1464 id=1464 data-nosnippet>1464</a>        </span>)));
+<a href=#1465 id=1465 data-nosnippet>1465</a>    }
+<a href=#1466 id=1466 data-nosnippet>1466</a>    <span class="prelude-val">Ok</span>(())
+<a href=#1467 id=1467 data-nosnippet>1467</a>}
+<a href=#1468 id=1468 data-nosnippet>1468</a>
+<a href=#1469 id=1469 data-nosnippet>1469</a><span class="kw">fn </span>chunk_error_to_db(e: external_file_chunks::ExternalFileChunkError) -&gt; DbError {
+<a href=#1470 id=1470 data-nosnippet>1470</a>    <span class="kw">match </span>e {
+<a href=#1471 id=1471 data-nosnippet>1471</a>        external_file_chunks::ExternalFileChunkError::Sqlite(e) =&gt; DbError::Rusqlite(e),
+<a href=#1472 id=1472 data-nosnippet>1472</a>        external_file_chunks::ExternalFileChunkError::Io(e) =&gt; DbError::Bootstrap(e.to_string()),
+<a href=#1473 id=1473 data-nosnippet>1473</a>        external_file_chunks::ExternalFileChunkError::InvalidData(e) =&gt; DbError::Bootstrap(e),
+<a href=#1474 id=1474 data-nosnippet>1474</a>    }
 <a href=#1475 id=1475 data-nosnippet>1475</a>}
 <a href=#1476 id=1476 data-nosnippet>1476</a>
-<a href=#1477 id=1477 data-nosnippet>1477</a><span class="kw">fn </span>decompress_duc_bytes(compressed: <span class="kw-2">&amp;</span>[u8]) -&gt; DbResult&lt;Vec&lt;u8&gt;&gt; {
-<a href=#1478 id=1478 data-nosnippet>1478</a>    <span class="kw">use </span>flate2::read::DeflateDecoder;
-<a href=#1479 id=1479 data-nosnippet>1479</a>    <span class="kw">use </span>std::io::Read;
+<a href=#1477 id=1477 data-nosnippet>1477</a><span class="comment">// ────────────────────────────────────────────────────────────────────────────
+<a href=#1478 id=1478 data-nosnippet>1478</a>// Compression utilities
+<a href=#1479 id=1479 data-nosnippet>1479</a>// ────────────────────────────────────────────────────────────────────────────
 <a href=#1480 id=1480 data-nosnippet>1480</a>
-<a href=#1481 id=1481 data-nosnippet>1481</a>    <span class="kw">let </span><span class="kw-2">mut </span>out = Vec::new();
-<a href=#1482 id=1482 data-nosnippet>1482</a>    <span class="kw">if </span>is_gzip_header(compressed) {
-<a href=#1483 id=1483 data-nosnippet>1483</a>        <span class="kw">let </span><span class="kw-2">mut </span>decoder = GzDecoder::new(compressed);
-<a href=#1484 id=1484 data-nosnippet>1484</a>        decoder
-<a href=#1485 id=1485 data-nosnippet>1485</a>            .read_to_end(<span class="kw-2">&amp;mut </span>out)
-<a href=#1486 id=1486 data-nosnippet>1486</a>            .map_err(|e| DbError::Bootstrap(<span class="macro">format!</span>(<span class="string">"DUC gzip decompression failed: {e}"</span>)))<span class="question-mark">?</span>;
-<a href=#1487 id=1487 data-nosnippet>1487</a>    } <span class="kw">else </span>{
-<a href=#1488 id=1488 data-nosnippet>1488</a>        <span class="kw">let </span><span class="kw-2">mut </span>decoder = DeflateDecoder::new(compressed);
-<a href=#1489 id=1489 data-nosnippet>1489</a>        decoder
-<a href=#1490 id=1490 data-nosnippet>1490</a>            .read_to_end(<span class="kw-2">&amp;mut </span>out)
-<a href=#1491 id=1491 data-nosnippet>1491</a>            .map_err(|e| DbError::Bootstrap(<span class="macro">format!</span>(<span class="string">"DUC deflate decompression failed: {e}"</span>)))<span class="question-mark">?</span>;
-<a href=#1492 id=1492 data-nosnippet>1492</a>    }
-<a href=#1493 id=1493 data-nosnippet>1493</a>    <span class="prelude-val">Ok</span>(out)
+<a href=#1481 id=1481 data-nosnippet>1481</a></span><span class="kw">const </span>GZIP_MAGIC: <span class="kw-2">&amp;</span>[u8] = <span class="kw-2">&amp;</span>[<span class="number">0x1f</span>, <span class="number">0x8b</span>];
+<a href=#1482 id=1482 data-nosnippet>1482</a><span class="kw">const </span>SQLITE_HEADER_MAGIC: <span class="kw-2">&amp;</span>[u8; <span class="number">16</span>] = <span class="string">b"SQLite format 3\0"</span>;
+<a href=#1483 id=1483 data-nosnippet>1483</a>
+<a href=#1484 id=1484 data-nosnippet>1484</a><span class="doccomment">/// Returns true if the buffer starts with the gzip magic header.
+<a href=#1485 id=1485 data-nosnippet>1485</a></span><span class="attr">#[inline]
+<a href=#1486 id=1486 data-nosnippet>1486</a></span><span class="kw">fn </span>is_gzip_header(buf: <span class="kw-2">&amp;</span>[u8]) -&gt; bool {
+<a href=#1487 id=1487 data-nosnippet>1487</a>    buf.starts_with(GZIP_MAGIC)
+<a href=#1488 id=1488 data-nosnippet>1488</a>}
+<a href=#1489 id=1489 data-nosnippet>1489</a>
+<a href=#1490 id=1490 data-nosnippet>1490</a><span class="attr">#[inline]
+<a href=#1491 id=1491 data-nosnippet>1491</a></span><span class="kw">fn </span>is_sqlite_header(buf: <span class="kw-2">&amp;</span>[u8]) -&gt; bool {
+<a href=#1492 id=1492 data-nosnippet>1492</a>    buf.len() &gt;= SQLITE_HEADER_MAGIC.len()
+<a href=#1493 id=1493 data-nosnippet>1493</a>        &amp;&amp; <span class="kw-2">&amp;</span>buf[..SQLITE_HEADER_MAGIC.len()] == SQLITE_HEADER_MAGIC
 <a href=#1494 id=1494 data-nosnippet>1494</a>}
 <a href=#1495 id=1495 data-nosnippet>1495</a>
-<a href=#1496 id=1496 data-nosnippet>1496</a><span class="doccomment">/// Decompress a changeset payload, auto-detecting gzip vs legacy zlib/deflate.
-<a href=#1497 id=1497 data-nosnippet>1497</a></span><span class="kw">fn </span>decompress_changeset_payload(compressed: <span class="kw-2">&amp;</span>[u8]) -&gt; DbResult&lt;Vec&lt;u8&gt;&gt; {
+<a href=#1496 id=1496 data-nosnippet>1496</a><span class="kw">fn </span>decompress_duc_bytes(compressed: <span class="kw-2">&amp;</span>[u8]) -&gt; DbResult&lt;Vec&lt;u8&gt;&gt; {
+<a href=#1497 id=1497 data-nosnippet>1497</a>    <span class="kw">use </span>flate2::read::DeflateDecoder;
 <a href=#1498 id=1498 data-nosnippet>1498</a>    <span class="kw">use </span>std::io::Read;
 <a href=#1499 id=1499 data-nosnippet>1499</a>
-<a href=#1500 id=1500 data-nosnippet>1500</a>    <span class="kw">let </span><span class="kw-2">mut </span>decompressed = Vec::new();
+<a href=#1500 id=1500 data-nosnippet>1500</a>    <span class="kw">let </span><span class="kw-2">mut </span>out = Vec::new();
 <a href=#1501 id=1501 data-nosnippet>1501</a>    <span class="kw">if </span>is_gzip_header(compressed) {
 <a href=#1502 id=1502 data-nosnippet>1502</a>        <span class="kw">let </span><span class="kw-2">mut </span>decoder = GzDecoder::new(compressed);
 <a href=#1503 id=1503 data-nosnippet>1503</a>        decoder
-<a href=#1504 id=1504 data-nosnippet>1504</a>            .read_to_end(<span class="kw-2">&amp;mut </span>decompressed)
-<a href=#1505 id=1505 data-nosnippet>1505</a>            .map_err(|e| DbError::Bootstrap(<span class="macro">format!</span>(<span class="string">"gzip changeset decompression failed: {e}"</span>)))<span class="question-mark">?</span>;
+<a href=#1504 id=1504 data-nosnippet>1504</a>            .read_to_end(<span class="kw-2">&amp;mut </span>out)
+<a href=#1505 id=1505 data-nosnippet>1505</a>            .map_err(|e| DbError::Bootstrap(<span class="macro">format!</span>(<span class="string">"DUC gzip decompression failed: {e}"</span>)))<span class="question-mark">?</span>;
 <a href=#1506 id=1506 data-nosnippet>1506</a>    } <span class="kw">else </span>{
-<a href=#1507 id=1507 data-nosnippet>1507</a>        <span class="comment">// Legacy: zlib-wrapped delta/snapshot (v1/v2/v3).
-<a href=#1508 id=1508 data-nosnippet>1508</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>decoder = ZlibDecoder::new(compressed);
-<a href=#1509 id=1509 data-nosnippet>1509</a>        decoder
-<a href=#1510 id=1510 data-nosnippet>1510</a>            .read_to_end(<span class="kw-2">&amp;mut </span>decompressed)
-<a href=#1511 id=1511 data-nosnippet>1511</a>            .map_err(|e| DbError::Bootstrap(<span class="macro">format!</span>(<span class="string">"zlib changeset decompression failed: {e}"</span>)))<span class="question-mark">?</span>;
-<a href=#1512 id=1512 data-nosnippet>1512</a>    }
-<a href=#1513 id=1513 data-nosnippet>1513</a>    <span class="prelude-val">Ok</span>(decompressed)
-<a href=#1514 id=1514 data-nosnippet>1514</a>}
-<a href=#1515 id=1515 data-nosnippet>1515</a>
-<a href=#1516 id=1516 data-nosnippet>1516</a><span class="doccomment">/// Compress a changeset payload with gzip.
-<a href=#1517 id=1517 data-nosnippet>1517</a></span><span class="kw">fn </span>compress_changeset_payload(raw: <span class="kw-2">&amp;</span>[u8]) -&gt; DbResult&lt;Vec&lt;u8&gt;&gt; {
-<a href=#1518 id=1518 data-nosnippet>1518</a>    <span class="kw">use </span>std::io::Write;
-<a href=#1519 id=1519 data-nosnippet>1519</a>
-<a href=#1520 id=1520 data-nosnippet>1520</a>    <span class="kw">let </span><span class="kw-2">mut </span>encoder = GzEncoder::new(Vec::new(), Compression::default());
-<a href=#1521 id=1521 data-nosnippet>1521</a>    encoder
-<a href=#1522 id=1522 data-nosnippet>1522</a>        .write_all(raw)
-<a href=#1523 id=1523 data-nosnippet>1523</a>        .map_err(|e| DbError::Bootstrap(<span class="macro">format!</span>(<span class="string">"gzip changeset compression failed: {e}"</span>)))<span class="question-mark">?</span>;
-<a href=#1524 id=1524 data-nosnippet>1524</a>    encoder
-<a href=#1525 id=1525 data-nosnippet>1525</a>        .finish()
-<a href=#1526 id=1526 data-nosnippet>1526</a>        .map_err(|e| DbError::Bootstrap(<span class="macro">format!</span>(<span class="string">"gzip changeset finalize failed: {e}"</span>)))
-<a href=#1527 id=1527 data-nosnippet>1527</a>}
-<a href=#1528 id=1528 data-nosnippet>1528</a>
-<a href=#1529 id=1529 data-nosnippet>1529</a><span class="doccomment">/// Ensure the input is raw (uncompressed) SQLite bytes.
-<a href=#1530 id=1530 data-nosnippet>1530</a>///
-<a href=#1531 id=1531 data-nosnippet>1531</a>/// `.duc` files produced by the streaming exporters are gzip (or legacy deflate) compressed.
-<a href=#1532 id=1532 data-nosnippet>1532</a>/// This helper transparently inflates them so that fossil delta operates on the
-<a href=#1533 id=1533 data-nosnippet>1533</a>/// raw SQLite pages — producing compact patches. If the input is already
-<a href=#1534 id=1534 data-nosnippet>1534</a>/// raw SQLite, it is returned as-is (zero-copy via `Cow`).
-<a href=#1535 id=1535 data-nosnippet>1535</a></span><span class="kw">fn </span>ensure_raw_sqlite(buf: <span class="kw-2">&amp;</span>[u8]) -&gt; DbResult&lt;std::borrow::Cow&lt;<span class="lifetime">'_</span>, [u8]&gt;&gt; {
-<a href=#1536 id=1536 data-nosnippet>1536</a>    <span class="kw">if </span>is_sqlite_header(buf) {
-<a href=#1537 id=1537 data-nosnippet>1537</a>        <span class="prelude-val">Ok</span>(std::borrow::Cow::Borrowed(buf))
-<a href=#1538 id=1538 data-nosnippet>1538</a>    } <span class="kw">else </span>{
-<a href=#1539 id=1539 data-nosnippet>1539</a>        <span class="kw">let </span>raw = decompress_duc_bytes(buf)<span class="question-mark">?</span>;
-<a href=#1540 id=1540 data-nosnippet>1540</a>        <span class="kw">if </span>!is_sqlite_header(<span class="kw-2">&amp;</span>raw) {
-<a href=#1541 id=1541 data-nosnippet>1541</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(DbError::Bootstrap(
-<a href=#1542 id=1542 data-nosnippet>1542</a>                <span class="string">"decompressed blob is not a valid SQLite database"</span>.into(),
-<a href=#1543 id=1543 data-nosnippet>1543</a>            ));
-<a href=#1544 id=1544 data-nosnippet>1544</a>        }
-<a href=#1545 id=1545 data-nosnippet>1545</a>        <span class="prelude-val">Ok</span>(std::borrow::Cow::Owned(raw))
-<a href=#1546 id=1546 data-nosnippet>1546</a>    }
-<a href=#1547 id=1547 data-nosnippet>1547</a>}
-<a href=#1548 id=1548 data-nosnippet>1548</a>
-<a href=#1549 id=1549 data-nosnippet>1549</a><span class="comment">// ────────────────────────────────────────────────────────────────────────────
-<a href=#1550 id=1550 data-nosnippet>1550</a>// Fossil delta encoding — checkpoint-relative structural diffing
-<a href=#1551 id=1551 data-nosnippet>1551</a>// ────────────────────────────────────────────────────────────────────────────
-<a href=#1552 id=1552 data-nosnippet>1552</a>//
-<a href=#1553 id=1553 data-nosnippet>1553</a>// Format (v5 — fossil delta):
-<a href=#1554 id=1554 data-nosnippet>1554</a>//   [0x44 'D'][0x46 'F']          – magic bytes ("DF" = Delta Fossil)
-<a href=#1555 id=1555 data-nosnippet>1555</a>//   [0x05]                        – format version
-<a href=#1556 id=1556 data-nosnippet>1556</a>//   [4 bytes LE u32]              – raw SQLite length of new state
-<a href=#1557 id=1557 data-nosnippet>1557</a>//   [remaining bytes]             – gzip-compressed fossil delta
-<a href=#1558 id=1558 data-nosnippet>1558</a>//
-<a href=#1559 id=1559 data-nosnippet>1559</a>// The fossil delta algorithm uses rolling checksums and emits granular
-<a href=#1560 id=1560 data-nosnippet>1560</a>// COPY (reference old bytes) + INSERT (literal new bytes) commands.
-<a href=#1561 id=1561 data-nosnippet>1561</a>// This is far more compact than page-level diffs because a 4KB page
-<a href=#1562 id=1562 data-nosnippet>1562</a>// with 20 changed bytes only stores those 20 bytes, not the full page.
-<a href=#1563 id=1563 data-nosnippet>1563</a>//
-<a href=#1564 id=1564 data-nosnippet>1564</a>// Fallback: if the delta is larger than a gzip-compressed full snapshot,
-<a href=#1565 id=1565 data-nosnippet>1565</a>// the snapshot is stored directly (no magic header → detected by gzip/zlib magic).
-<a href=#1566 id=1566 data-nosnippet>1566</a>
-<a href=#1567 id=1567 data-nosnippet>1567</a></span><span class="doccomment">/// Magic header identifying a fossil delta changeset.
-<a href=#1568 id=1568 data-nosnippet>1568</a></span><span class="kw">const </span>DELTA_MAGIC_FOSSIL: [u8; <span class="number">2</span>] = [<span class="number">0x44</span>, <span class="number">0x46</span>]; <span class="comment">// "DF"
-<a href=#1569 id=1569 data-nosnippet>1569</a></span><span class="kw">const </span>DELTA_FORMAT_V5: u8 = <span class="number">5</span>;
-<a href=#1570 id=1570 data-nosnippet>1570</a>
-<a href=#1571 id=1571 data-nosnippet>1571</a><span class="doccomment">/// Header: magic(2) + version(1) + new_len(4) = 7 bytes.
-<a href=#1572 id=1572 data-nosnippet>1572</a></span><span class="kw">const </span>FOSSIL_HEADER_SIZE: usize = <span class="number">2 </span>+ <span class="number">1 </span>+ <span class="number">4</span>;
-<a href=#1573 id=1573 data-nosnippet>1573</a>
-<a href=#1574 id=1574 data-nosnippet>1574</a><span class="doccomment">/// Returns `true` if the blob starts with the fossil v5 magic header.
-<a href=#1575 id=1575 data-nosnippet>1575</a></span><span class="kw">fn </span>is_fossil_format(changeset: <span class="kw-2">&amp;</span>[u8]) -&gt; bool {
-<a href=#1576 id=1576 data-nosnippet>1576</a>    changeset.len() &gt;= FOSSIL_HEADER_SIZE
-<a href=#1577 id=1577 data-nosnippet>1577</a>        &amp;&amp; changeset[<span class="number">0</span>] == DELTA_MAGIC_FOSSIL[<span class="number">0</span>]
-<a href=#1578 id=1578 data-nosnippet>1578</a>        &amp;&amp; changeset[<span class="number">1</span>] == DELTA_MAGIC_FOSSIL[<span class="number">1</span>]
-<a href=#1579 id=1579 data-nosnippet>1579</a>        &amp;&amp; changeset[<span class="number">2</span>] == DELTA_FORMAT_V5
-<a href=#1580 id=1580 data-nosnippet>1580</a>}
-<a href=#1581 id=1581 data-nosnippet>1581</a>
-<a href=#1582 id=1582 data-nosnippet>1582</a><span class="doccomment">/// Compute a checkpoint-relative changeset using fossil delta.
-<a href=#1583 id=1583 data-nosnippet>1583</a>///
-<a href=#1584 id=1584 data-nosnippet>1584</a>/// Both inputs are transparently decompressed to raw SQLite bytes,
-<a href=#1585 id=1585 data-nosnippet>1585</a>/// then a fossil delta is computed and gzip-compressed.
-<a href=#1586 id=1586 data-nosnippet>1586</a>/// Falls back to a full gzip snapshot if the delta isn't smaller.
-<a href=#1587 id=1587 data-nosnippet>1587</a></span><span class="kw">pub fn </span>create_bsdiff_changeset(base: <span class="kw-2">&amp;</span>[u8], current: <span class="kw-2">&amp;</span>[u8]) -&gt; DbResult&lt;Vec&lt;u8&gt;&gt; {
-<a href=#1588 id=1588 data-nosnippet>1588</a>    <span class="kw">let </span>raw_base = ensure_raw_sqlite(base)<span class="question-mark">?</span>;
-<a href=#1589 id=1589 data-nosnippet>1589</a>    <span class="kw">let </span>raw_current = ensure_raw_sqlite(current)<span class="question-mark">?</span>;
-<a href=#1590 id=1590 data-nosnippet>1590</a>
-<a href=#1591 id=1591 data-nosnippet>1591</a>    <span class="comment">// fossil_delta::delta(target, source) — target is what we want to reconstruct,
-<a href=#1592 id=1592 data-nosnippet>1592</a>    // source is what we already have. apply(source, delta) → target.
-<a href=#1593 id=1593 data-nosnippet>1593</a>    </span><span class="kw">let </span>raw_delta = fossil_delta::delta(<span class="kw-2">&amp;</span>raw_current, <span class="kw-2">&amp;</span>raw_base);
-<a href=#1594 id=1594 data-nosnippet>1594</a>    <span class="kw">let </span>compressed_delta = compress_changeset_payload(<span class="kw-2">&amp;</span>raw_delta)<span class="question-mark">?</span>;
-<a href=#1595 id=1595 data-nosnippet>1595</a>
-<a href=#1596 id=1596 data-nosnippet>1596</a>    <span class="kw">let </span>new_len = u32::try_from(raw_current.len())
-<a href=#1597 id=1597 data-nosnippet>1597</a>        .map_err(|<span class="kw">_</span>| version_control_error(<span class="string">"delta target exceeds the 4 GiB fossil format limit"</span>))<span class="question-mark">?</span>;
-<a href=#1598 id=1598 data-nosnippet>1598</a>    <span class="kw">let </span><span class="kw-2">mut </span>encoded = Vec::with_capacity(FOSSIL_HEADER_SIZE + compressed_delta.len());
-<a href=#1599 id=1599 data-nosnippet>1599</a>    encoded.extend_from_slice(<span class="kw-2">&amp;</span>DELTA_MAGIC_FOSSIL);
-<a href=#1600 id=1600 data-nosnippet>1600</a>    encoded.push(DELTA_FORMAT_V5);
-<a href=#1601 id=1601 data-nosnippet>1601</a>    encoded.extend_from_slice(<span class="kw-2">&amp;</span>new_len.to_le_bytes());
-<a href=#1602 id=1602 data-nosnippet>1602</a>    encoded.extend_from_slice(<span class="kw-2">&amp;</span>compressed_delta);
-<a href=#1603 id=1603 data-nosnippet>1603</a>
-<a href=#1604 id=1604 data-nosnippet>1604</a>    <span class="comment">// Fallback: full gzip snapshot if delta isn't beneficial
-<a href=#1605 id=1605 data-nosnippet>1605</a>    </span><span class="kw">let </span>snapshot = compress_changeset_payload(<span class="kw-2">&amp;</span>raw_current)<span class="question-mark">?</span>;
-<a href=#1606 id=1606 data-nosnippet>1606</a>
-<a href=#1607 id=1607 data-nosnippet>1607</a>    <span class="kw">if </span>encoded.len() &lt; snapshot.len() {
-<a href=#1608 id=1608 data-nosnippet>1608</a>        <span class="prelude-val">Ok</span>(encoded)
-<a href=#1609 id=1609 data-nosnippet>1609</a>    } <span class="kw">else </span>{
-<a href=#1610 id=1610 data-nosnippet>1610</a>        <span class="prelude-val">Ok</span>(snapshot)
-<a href=#1611 id=1611 data-nosnippet>1611</a>    }
-<a href=#1612 id=1612 data-nosnippet>1612</a>}
-<a href=#1613 id=1613 data-nosnippet>1613</a>
-<a href=#1614 id=1614 data-nosnippet>1614</a><span class="doccomment">/// Apply a fossil delta changeset to reconstruct the document state.
-<a href=#1615 id=1615 data-nosnippet>1615</a>///
-<a href=#1616 id=1616 data-nosnippet>1616</a>/// `base` is transparently decompressed if compressed.
-<a href=#1617 id=1617 data-nosnippet>1617</a>/// Returns raw (uncompressed) SQLite bytes.
-<a href=#1618 id=1618 data-nosnippet>1618</a></span><span class="kw">fn </span>apply_fossil_changeset(base: <span class="kw-2">&amp;</span>[u8], changeset: <span class="kw-2">&amp;</span>[u8]) -&gt; DbResult&lt;Vec&lt;u8&gt;&gt; {
-<a href=#1619 id=1619 data-nosnippet>1619</a>    <span class="kw">let </span>raw_base = ensure_raw_sqlite(base)<span class="question-mark">?</span>;
-<a href=#1620 id=1620 data-nosnippet>1620</a>    <span class="kw">let </span>expected_len = u32::from_le_bytes(
-<a href=#1621 id=1621 data-nosnippet>1621</a>        changeset[<span class="number">3</span>..FOSSIL_HEADER_SIZE]
-<a href=#1622 id=1622 data-nosnippet>1622</a>            .try_into()
-<a href=#1623 id=1623 data-nosnippet>1623</a>            .map_err(|<span class="kw">_</span>| version_control_error(<span class="string">"fossil delta header is truncated"</span>))<span class="question-mark">?</span>,
-<a href=#1624 id=1624 data-nosnippet>1624</a>    ) <span class="kw">as </span>usize;
+<a href=#1507 id=1507 data-nosnippet>1507</a>        <span class="kw">let </span><span class="kw-2">mut </span>decoder = DeflateDecoder::new(compressed);
+<a href=#1508 id=1508 data-nosnippet>1508</a>        decoder
+<a href=#1509 id=1509 data-nosnippet>1509</a>            .read_to_end(<span class="kw-2">&amp;mut </span>out)
+<a href=#1510 id=1510 data-nosnippet>1510</a>            .map_err(|e| DbError::Bootstrap(<span class="macro">format!</span>(<span class="string">"DUC deflate decompression failed: {e}"</span>)))<span class="question-mark">?</span>;
+<a href=#1511 id=1511 data-nosnippet>1511</a>    }
+<a href=#1512 id=1512 data-nosnippet>1512</a>    <span class="prelude-val">Ok</span>(out)
+<a href=#1513 id=1513 data-nosnippet>1513</a>}
+<a href=#1514 id=1514 data-nosnippet>1514</a>
+<a href=#1515 id=1515 data-nosnippet>1515</a><span class="doccomment">/// Decompress a changeset payload, auto-detecting gzip vs legacy zlib/deflate.
+<a href=#1516 id=1516 data-nosnippet>1516</a></span><span class="kw">fn </span>decompress_changeset_payload(compressed: <span class="kw-2">&amp;</span>[u8]) -&gt; DbResult&lt;Vec&lt;u8&gt;&gt; {
+<a href=#1517 id=1517 data-nosnippet>1517</a>    <span class="kw">use </span>std::io::Read;
+<a href=#1518 id=1518 data-nosnippet>1518</a>
+<a href=#1519 id=1519 data-nosnippet>1519</a>    <span class="kw">let </span><span class="kw-2">mut </span>decompressed = Vec::new();
+<a href=#1520 id=1520 data-nosnippet>1520</a>    <span class="kw">if </span>is_gzip_header(compressed) {
+<a href=#1521 id=1521 data-nosnippet>1521</a>        <span class="kw">let </span><span class="kw-2">mut </span>decoder = GzDecoder::new(compressed);
+<a href=#1522 id=1522 data-nosnippet>1522</a>        decoder
+<a href=#1523 id=1523 data-nosnippet>1523</a>            .read_to_end(<span class="kw-2">&amp;mut </span>decompressed)
+<a href=#1524 id=1524 data-nosnippet>1524</a>            .map_err(|e| DbError::Bootstrap(<span class="macro">format!</span>(<span class="string">"gzip changeset decompression failed: {e}"</span>)))<span class="question-mark">?</span>;
+<a href=#1525 id=1525 data-nosnippet>1525</a>    } <span class="kw">else </span>{
+<a href=#1526 id=1526 data-nosnippet>1526</a>        <span class="comment">// Legacy: zlib-wrapped delta/snapshot (v1/v2/v3).
+<a href=#1527 id=1527 data-nosnippet>1527</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>decoder = ZlibDecoder::new(compressed);
+<a href=#1528 id=1528 data-nosnippet>1528</a>        decoder
+<a href=#1529 id=1529 data-nosnippet>1529</a>            .read_to_end(<span class="kw-2">&amp;mut </span>decompressed)
+<a href=#1530 id=1530 data-nosnippet>1530</a>            .map_err(|e| DbError::Bootstrap(<span class="macro">format!</span>(<span class="string">"zlib changeset decompression failed: {e}"</span>)))<span class="question-mark">?</span>;
+<a href=#1531 id=1531 data-nosnippet>1531</a>    }
+<a href=#1532 id=1532 data-nosnippet>1532</a>    <span class="prelude-val">Ok</span>(decompressed)
+<a href=#1533 id=1533 data-nosnippet>1533</a>}
+<a href=#1534 id=1534 data-nosnippet>1534</a>
+<a href=#1535 id=1535 data-nosnippet>1535</a><span class="doccomment">/// Compress a changeset payload with gzip.
+<a href=#1536 id=1536 data-nosnippet>1536</a></span><span class="kw">fn </span>compress_changeset_payload(raw: <span class="kw-2">&amp;</span>[u8]) -&gt; DbResult&lt;Vec&lt;u8&gt;&gt; {
+<a href=#1537 id=1537 data-nosnippet>1537</a>    <span class="kw">use </span>std::io::Write;
+<a href=#1538 id=1538 data-nosnippet>1538</a>
+<a href=#1539 id=1539 data-nosnippet>1539</a>    <span class="kw">let </span><span class="kw-2">mut </span>encoder = GzEncoder::new(Vec::new(), Compression::default());
+<a href=#1540 id=1540 data-nosnippet>1540</a>    encoder
+<a href=#1541 id=1541 data-nosnippet>1541</a>        .write_all(raw)
+<a href=#1542 id=1542 data-nosnippet>1542</a>        .map_err(|e| DbError::Bootstrap(<span class="macro">format!</span>(<span class="string">"gzip changeset compression failed: {e}"</span>)))<span class="question-mark">?</span>;
+<a href=#1543 id=1543 data-nosnippet>1543</a>    encoder
+<a href=#1544 id=1544 data-nosnippet>1544</a>        .finish()
+<a href=#1545 id=1545 data-nosnippet>1545</a>        .map_err(|e| DbError::Bootstrap(<span class="macro">format!</span>(<span class="string">"gzip changeset finalize failed: {e}"</span>)))
+<a href=#1546 id=1546 data-nosnippet>1546</a>}
+<a href=#1547 id=1547 data-nosnippet>1547</a>
+<a href=#1548 id=1548 data-nosnippet>1548</a><span class="doccomment">/// Ensure the input is raw (uncompressed) SQLite bytes.
+<a href=#1549 id=1549 data-nosnippet>1549</a>///
+<a href=#1550 id=1550 data-nosnippet>1550</a>/// `.duc` files produced by the streaming exporters are gzip (or legacy deflate) compressed.
+<a href=#1551 id=1551 data-nosnippet>1551</a>/// This helper transparently inflates them so that fossil delta operates on the
+<a href=#1552 id=1552 data-nosnippet>1552</a>/// raw SQLite pages — producing compact patches. If the input is already
+<a href=#1553 id=1553 data-nosnippet>1553</a>/// raw SQLite, it is returned as-is (zero-copy via `Cow`).
+<a href=#1554 id=1554 data-nosnippet>1554</a></span><span class="kw">fn </span>ensure_raw_sqlite(buf: <span class="kw-2">&amp;</span>[u8]) -&gt; DbResult&lt;std::borrow::Cow&lt;<span class="lifetime">'_</span>, [u8]&gt;&gt; {
+<a href=#1555 id=1555 data-nosnippet>1555</a>    <span class="kw">if </span>is_sqlite_header(buf) {
+<a href=#1556 id=1556 data-nosnippet>1556</a>        <span class="prelude-val">Ok</span>(std::borrow::Cow::Borrowed(buf))
+<a href=#1557 id=1557 data-nosnippet>1557</a>    } <span class="kw">else </span>{
+<a href=#1558 id=1558 data-nosnippet>1558</a>        <span class="kw">let </span>raw = decompress_duc_bytes(buf)<span class="question-mark">?</span>;
+<a href=#1559 id=1559 data-nosnippet>1559</a>        <span class="kw">if </span>!is_sqlite_header(<span class="kw-2">&amp;</span>raw) {
+<a href=#1560 id=1560 data-nosnippet>1560</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(DbError::Bootstrap(
+<a href=#1561 id=1561 data-nosnippet>1561</a>                <span class="string">"decompressed blob is not a valid SQLite database"</span>.into(),
+<a href=#1562 id=1562 data-nosnippet>1562</a>            ));
+<a href=#1563 id=1563 data-nosnippet>1563</a>        }
+<a href=#1564 id=1564 data-nosnippet>1564</a>        <span class="prelude-val">Ok</span>(std::borrow::Cow::Owned(raw))
+<a href=#1565 id=1565 data-nosnippet>1565</a>    }
+<a href=#1566 id=1566 data-nosnippet>1566</a>}
+<a href=#1567 id=1567 data-nosnippet>1567</a>
+<a href=#1568 id=1568 data-nosnippet>1568</a><span class="comment">// ────────────────────────────────────────────────────────────────────────────
+<a href=#1569 id=1569 data-nosnippet>1569</a>// Fossil delta encoding — checkpoint-relative structural diffing
+<a href=#1570 id=1570 data-nosnippet>1570</a>// ────────────────────────────────────────────────────────────────────────────
+<a href=#1571 id=1571 data-nosnippet>1571</a>//
+<a href=#1572 id=1572 data-nosnippet>1572</a>// Format (v5 — fossil delta):
+<a href=#1573 id=1573 data-nosnippet>1573</a>//   [0x44 'D'][0x46 'F']          – magic bytes ("DF" = Delta Fossil)
+<a href=#1574 id=1574 data-nosnippet>1574</a>//   [0x05]                        – format version
+<a href=#1575 id=1575 data-nosnippet>1575</a>//   [4 bytes LE u32]              – raw SQLite length of new state
+<a href=#1576 id=1576 data-nosnippet>1576</a>//   [remaining bytes]             – gzip-compressed fossil delta
+<a href=#1577 id=1577 data-nosnippet>1577</a>//
+<a href=#1578 id=1578 data-nosnippet>1578</a>// The fossil delta algorithm uses rolling checksums and emits granular
+<a href=#1579 id=1579 data-nosnippet>1579</a>// COPY (reference old bytes) + INSERT (literal new bytes) commands.
+<a href=#1580 id=1580 data-nosnippet>1580</a>// This is far more compact than page-level diffs because a 4KB page
+<a href=#1581 id=1581 data-nosnippet>1581</a>// with 20 changed bytes only stores those 20 bytes, not the full page.
+<a href=#1582 id=1582 data-nosnippet>1582</a>//
+<a href=#1583 id=1583 data-nosnippet>1583</a>// Fallback: if the delta is larger than a gzip-compressed full snapshot,
+<a href=#1584 id=1584 data-nosnippet>1584</a>// the snapshot is stored directly (no magic header → detected by gzip/zlib magic).
+<a href=#1585 id=1585 data-nosnippet>1585</a>
+<a href=#1586 id=1586 data-nosnippet>1586</a></span><span class="doccomment">/// Magic header identifying a fossil delta changeset.
+<a href=#1587 id=1587 data-nosnippet>1587</a></span><span class="kw">const </span>DELTA_MAGIC_FOSSIL: [u8; <span class="number">2</span>] = [<span class="number">0x44</span>, <span class="number">0x46</span>]; <span class="comment">// "DF"
+<a href=#1588 id=1588 data-nosnippet>1588</a></span><span class="kw">const </span>DELTA_FORMAT_V5: u8 = <span class="number">5</span>;
+<a href=#1589 id=1589 data-nosnippet>1589</a>
+<a href=#1590 id=1590 data-nosnippet>1590</a><span class="doccomment">/// Header: magic(2) + version(1) + new_len(4) = 7 bytes.
+<a href=#1591 id=1591 data-nosnippet>1591</a></span><span class="kw">const </span>FOSSIL_HEADER_SIZE: usize = <span class="number">2 </span>+ <span class="number">1 </span>+ <span class="number">4</span>;
+<a href=#1592 id=1592 data-nosnippet>1592</a>
+<a href=#1593 id=1593 data-nosnippet>1593</a><span class="doccomment">/// Returns `true` if the blob starts with the fossil v5 magic header.
+<a href=#1594 id=1594 data-nosnippet>1594</a></span><span class="kw">fn </span>is_fossil_format(changeset: <span class="kw-2">&amp;</span>[u8]) -&gt; bool {
+<a href=#1595 id=1595 data-nosnippet>1595</a>    changeset.len() &gt;= FOSSIL_HEADER_SIZE
+<a href=#1596 id=1596 data-nosnippet>1596</a>        &amp;&amp; changeset[<span class="number">0</span>] == DELTA_MAGIC_FOSSIL[<span class="number">0</span>]
+<a href=#1597 id=1597 data-nosnippet>1597</a>        &amp;&amp; changeset[<span class="number">1</span>] == DELTA_MAGIC_FOSSIL[<span class="number">1</span>]
+<a href=#1598 id=1598 data-nosnippet>1598</a>        &amp;&amp; changeset[<span class="number">2</span>] == DELTA_FORMAT_V5
+<a href=#1599 id=1599 data-nosnippet>1599</a>}
+<a href=#1600 id=1600 data-nosnippet>1600</a>
+<a href=#1601 id=1601 data-nosnippet>1601</a><span class="doccomment">/// Compute a checkpoint-relative changeset using fossil delta.
+<a href=#1602 id=1602 data-nosnippet>1602</a>///
+<a href=#1603 id=1603 data-nosnippet>1603</a>/// Both inputs are transparently decompressed to raw SQLite bytes,
+<a href=#1604 id=1604 data-nosnippet>1604</a>/// then a fossil delta is computed and gzip-compressed.
+<a href=#1605 id=1605 data-nosnippet>1605</a>/// Falls back to a full gzip snapshot if the delta isn't smaller.
+<a href=#1606 id=1606 data-nosnippet>1606</a></span><span class="kw">pub fn </span>create_bsdiff_changeset(base: <span class="kw-2">&amp;</span>[u8], current: <span class="kw-2">&amp;</span>[u8]) -&gt; DbResult&lt;Vec&lt;u8&gt;&gt; {
+<a href=#1607 id=1607 data-nosnippet>1607</a>    <span class="kw">let </span>raw_base = ensure_raw_sqlite(base)<span class="question-mark">?</span>;
+<a href=#1608 id=1608 data-nosnippet>1608</a>    <span class="kw">let </span>raw_current = ensure_raw_sqlite(current)<span class="question-mark">?</span>;
+<a href=#1609 id=1609 data-nosnippet>1609</a>
+<a href=#1610 id=1610 data-nosnippet>1610</a>    <span class="comment">// fossil_delta::delta(target, source) — target is what we want to reconstruct,
+<a href=#1611 id=1611 data-nosnippet>1611</a>    // source is what we already have. apply(source, delta) → target.
+<a href=#1612 id=1612 data-nosnippet>1612</a>    </span><span class="kw">let </span>raw_delta = fossil_delta::delta(<span class="kw-2">&amp;</span>raw_current, <span class="kw-2">&amp;</span>raw_base);
+<a href=#1613 id=1613 data-nosnippet>1613</a>    <span class="kw">let </span>compressed_delta = compress_changeset_payload(<span class="kw-2">&amp;</span>raw_delta)<span class="question-mark">?</span>;
+<a href=#1614 id=1614 data-nosnippet>1614</a>
+<a href=#1615 id=1615 data-nosnippet>1615</a>    <span class="kw">let </span>new_len = u32::try_from(raw_current.len())
+<a href=#1616 id=1616 data-nosnippet>1616</a>        .map_err(|<span class="kw">_</span>| version_control_error(<span class="string">"delta target exceeds the 4 GiB fossil format limit"</span>))<span class="question-mark">?</span>;
+<a href=#1617 id=1617 data-nosnippet>1617</a>    <span class="kw">let </span><span class="kw-2">mut </span>encoded = Vec::with_capacity(FOSSIL_HEADER_SIZE + compressed_delta.len());
+<a href=#1618 id=1618 data-nosnippet>1618</a>    encoded.extend_from_slice(<span class="kw-2">&amp;</span>DELTA_MAGIC_FOSSIL);
+<a href=#1619 id=1619 data-nosnippet>1619</a>    encoded.push(DELTA_FORMAT_V5);
+<a href=#1620 id=1620 data-nosnippet>1620</a>    encoded.extend_from_slice(<span class="kw-2">&amp;</span>new_len.to_le_bytes());
+<a href=#1621 id=1621 data-nosnippet>1621</a>    encoded.extend_from_slice(<span class="kw-2">&amp;</span>compressed_delta);
+<a href=#1622 id=1622 data-nosnippet>1622</a>
+<a href=#1623 id=1623 data-nosnippet>1623</a>    <span class="comment">// Fallback: full gzip snapshot if delta isn't beneficial
+<a href=#1624 id=1624 data-nosnippet>1624</a>    </span><span class="kw">let </span>snapshot = compress_changeset_payload(<span class="kw-2">&amp;</span>raw_current)<span class="question-mark">?</span>;
 <a href=#1625 id=1625 data-nosnippet>1625</a>
-<a href=#1626 id=1626 data-nosnippet>1626</a>    <span class="kw">let </span>compressed_delta = <span class="kw-2">&amp;</span>changeset[FOSSIL_HEADER_SIZE..];
-<a href=#1627 id=1627 data-nosnippet>1627</a>    <span class="kw">let </span>raw_delta = decompress_changeset_payload(compressed_delta)<span class="question-mark">?</span>;
-<a href=#1628 id=1628 data-nosnippet>1628</a>
-<a href=#1629 id=1629 data-nosnippet>1629</a>    <span class="kw">let </span>result = fossil_delta::apply(<span class="kw-2">&amp;</span>raw_base, <span class="kw-2">&amp;</span>raw_delta)
-<a href=#1630 id=1630 data-nosnippet>1630</a>        .map_err(|e| DbError::Bootstrap(<span class="macro">format!</span>(<span class="string">"fossil delta apply failed: {e:?}"</span>)))<span class="question-mark">?</span>;
-<a href=#1631 id=1631 data-nosnippet>1631</a>    <span class="kw">if </span>result.len() != expected_len {
-<a href=#1632 id=1632 data-nosnippet>1632</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(version_control_error(<span class="macro">format!</span>(
-<a href=#1633 id=1633 data-nosnippet>1633</a>            <span class="string">"fossil delta declared {expected_len} output bytes but reconstructed {}"</span>,
-<a href=#1634 id=1634 data-nosnippet>1634</a>            result.len()
-<a href=#1635 id=1635 data-nosnippet>1635</a>        )));
-<a href=#1636 id=1636 data-nosnippet>1636</a>    }
-<a href=#1637 id=1637 data-nosnippet>1637</a>    <span class="kw">if </span>!is_sqlite_header(<span class="kw-2">&amp;</span>result) {
-<a href=#1638 id=1638 data-nosnippet>1638</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(version_control_error(
-<a href=#1639 id=1639 data-nosnippet>1639</a>            <span class="string">"fossil delta reconstructed a non-SQLite payload"</span>,
-<a href=#1640 id=1640 data-nosnippet>1640</a>        ));
-<a href=#1641 id=1641 data-nosnippet>1641</a>    }
-<a href=#1642 id=1642 data-nosnippet>1642</a>    <span class="prelude-val">Ok</span>(result)
-<a href=#1643 id=1643 data-nosnippet>1643</a>}
+<a href=#1626 id=1626 data-nosnippet>1626</a>    <span class="kw">if </span>encoded.len() &lt; snapshot.len() {
+<a href=#1627 id=1627 data-nosnippet>1627</a>        <span class="prelude-val">Ok</span>(encoded)
+<a href=#1628 id=1628 data-nosnippet>1628</a>    } <span class="kw">else </span>{
+<a href=#1629 id=1629 data-nosnippet>1629</a>        <span class="prelude-val">Ok</span>(snapshot)
+<a href=#1630 id=1630 data-nosnippet>1630</a>    }
+<a href=#1631 id=1631 data-nosnippet>1631</a>}
+<a href=#1632 id=1632 data-nosnippet>1632</a>
+<a href=#1633 id=1633 data-nosnippet>1633</a><span class="doccomment">/// Apply a fossil delta changeset to reconstruct the document state.
+<a href=#1634 id=1634 data-nosnippet>1634</a>///
+<a href=#1635 id=1635 data-nosnippet>1635</a>/// `base` is transparently decompressed if compressed.
+<a href=#1636 id=1636 data-nosnippet>1636</a>/// Returns raw (uncompressed) SQLite bytes.
+<a href=#1637 id=1637 data-nosnippet>1637</a></span><span class="kw">fn </span>apply_fossil_changeset(base: <span class="kw-2">&amp;</span>[u8], changeset: <span class="kw-2">&amp;</span>[u8]) -&gt; DbResult&lt;Vec&lt;u8&gt;&gt; {
+<a href=#1638 id=1638 data-nosnippet>1638</a>    <span class="kw">let </span>raw_base = ensure_raw_sqlite(base)<span class="question-mark">?</span>;
+<a href=#1639 id=1639 data-nosnippet>1639</a>    <span class="kw">let </span>expected_len = u32::from_le_bytes(
+<a href=#1640 id=1640 data-nosnippet>1640</a>        changeset[<span class="number">3</span>..FOSSIL_HEADER_SIZE]
+<a href=#1641 id=1641 data-nosnippet>1641</a>            .try_into()
+<a href=#1642 id=1642 data-nosnippet>1642</a>            .map_err(|<span class="kw">_</span>| version_control_error(<span class="string">"fossil delta header is truncated"</span>))<span class="question-mark">?</span>,
+<a href=#1643 id=1643 data-nosnippet>1643</a>    ) <span class="kw">as </span>usize;
 <a href=#1644 id=1644 data-nosnippet>1644</a>
-<a href=#1645 id=1645 data-nosnippet>1645</a><span class="doccomment">/// Decode a stored changeset.
-<a href=#1646 id=1646 data-nosnippet>1646</a>///
-<a href=#1647 id=1647 data-nosnippet>1647</a>/// Detects fossil delta (v5) by magic header. Anything else is treated as
-<a href=#1648 id=1648 data-nosnippet>1648</a>/// a gzip-compressed full snapshot (fallback).
-<a href=#1649 id=1649 data-nosnippet>1649</a>///
-<a href=#1650 id=1650 data-nosnippet>1650</a>/// Returns raw (uncompressed) SQLite bytes.
-<a href=#1651 id=1651 data-nosnippet>1651</a></span><span class="kw">pub fn </span>apply_delta_changeset(base_data: <span class="kw-2">&amp;</span>[u8], changeset: <span class="kw-2">&amp;</span>[u8]) -&gt; DbResult&lt;Vec&lt;u8&gt;&gt; {
-<a href=#1652 id=1652 data-nosnippet>1652</a>    <span class="kw">if </span>is_fossil_format(changeset) {
-<a href=#1653 id=1653 data-nosnippet>1653</a>        apply_fossil_changeset(base_data, changeset)
-<a href=#1654 id=1654 data-nosnippet>1654</a>    } <span class="kw">else if </span>changeset.starts_with(<span class="kw-2">&amp;</span>DELTA_MAGIC_FOSSIL) {
-<a href=#1655 id=1655 data-nosnippet>1655</a>        <span class="prelude-val">Err</span>(version_control_error(<span class="macro">format!</span>(
-<a href=#1656 id=1656 data-nosnippet>1656</a>            <span class="string">"unsupported fossil delta format version {}"</span>,
-<a href=#1657 id=1657 data-nosnippet>1657</a>            changeset.get(<span class="number">2</span>).copied().unwrap_or_default()
-<a href=#1658 id=1658 data-nosnippet>1658</a>        )))
-<a href=#1659 id=1659 data-nosnippet>1659</a>    } <span class="kw">else </span>{
-<a href=#1660 id=1660 data-nosnippet>1660</a>        <span class="comment">// Snapshot fallback: gzip-compressed full state
-<a href=#1661 id=1661 data-nosnippet>1661</a>        </span><span class="kw">let </span>snapshot = decompress_changeset_payload(changeset)<span class="question-mark">?</span>;
-<a href=#1662 id=1662 data-nosnippet>1662</a>        <span class="kw">if </span>!is_sqlite_header(<span class="kw-2">&amp;</span>snapshot) {
-<a href=#1663 id=1663 data-nosnippet>1663</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(version_control_error(
-<a href=#1664 id=1664 data-nosnippet>1664</a>                <span class="string">"snapshot changeset decompressed to a non-SQLite payload"</span>,
-<a href=#1665 id=1665 data-nosnippet>1665</a>            ));
-<a href=#1666 id=1666 data-nosnippet>1666</a>        }
-<a href=#1667 id=1667 data-nosnippet>1667</a>        <span class="prelude-val">Ok</span>(snapshot)
-<a href=#1668 id=1668 data-nosnippet>1668</a>    }
-<a href=#1669 id=1669 data-nosnippet>1669</a>}
-<a href=#1670 id=1670 data-nosnippet>1670</a>
-<a href=#1671 id=1671 data-nosnippet>1671</a><span class="doccomment">/// Generate a nanoid-style ID (22-char URL-safe random string).
-<a href=#1672 id=1672 data-nosnippet>1672</a></span><span class="kw">fn </span>nanoid() -&gt; String {
-<a href=#1673 id=1673 data-nosnippet>1673</a>    <span class="kw">use </span>std::time::{SystemTime, UNIX_EPOCH};
-<a href=#1674 id=1674 data-nosnippet>1674</a>    <span class="kw">let </span>now = SystemTime::now()
-<a href=#1675 id=1675 data-nosnippet>1675</a>        .duration_since(UNIX_EPOCH)
-<a href=#1676 id=1676 data-nosnippet>1676</a>        .unwrap_or_default()
-<a href=#1677 id=1677 data-nosnippet>1677</a>        .as_nanos();
-<a href=#1678 id=1678 data-nosnippet>1678</a>
-<a href=#1679 id=1679 data-nosnippet>1679</a>    <span class="comment">// Simple base62 encoding of timestamp + random suffix
-<a href=#1680 id=1680 data-nosnippet>1680</a>    </span><span class="kw">let </span>charset: <span class="kw-2">&amp;</span>[u8] = <span class="string">b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_-"</span>;
-<a href=#1681 id=1681 data-nosnippet>1681</a>    <span class="kw">let </span><span class="kw-2">mut </span>id = String::with_capacity(<span class="number">21</span>);
-<a href=#1682 id=1682 data-nosnippet>1682</a>    <span class="kw">let </span><span class="kw-2">mut </span>val = now;
-<a href=#1683 id=1683 data-nosnippet>1683</a>    <span class="kw">for _ in </span><span class="number">0</span>..<span class="number">10 </span>{
-<a href=#1684 id=1684 data-nosnippet>1684</a>        id.push(charset[(val % <span class="number">64</span>) <span class="kw">as </span>usize] <span class="kw">as </span>char);
-<a href=#1685 id=1685 data-nosnippet>1685</a>        val /= <span class="number">64</span>;
-<a href=#1686 id=1686 data-nosnippet>1686</a>    }
-<a href=#1687 id=1687 data-nosnippet>1687</a>    <span class="comment">// Add random suffix using a simple hash mix
-<a href=#1688 id=1688 data-nosnippet>1688</a>    </span>val = now
-<a href=#1689 id=1689 data-nosnippet>1689</a>        .wrapping_mul(<span class="number">6364136223846793005</span>)
-<a href=#1690 id=1690 data-nosnippet>1690</a>        .wrapping_add(<span class="number">1442695040888963407</span>);
-<a href=#1691 id=1691 data-nosnippet>1691</a>    <span class="kw">for _ in </span><span class="number">0</span>..<span class="number">11 </span>{
-<a href=#1692 id=1692 data-nosnippet>1692</a>        id.push(charset[(val % <span class="number">64</span>) <span class="kw">as </span>usize] <span class="kw">as </span>char);
-<a href=#1693 id=1693 data-nosnippet>1693</a>        val /= <span class="number">64</span>;
-<a href=#1694 id=1694 data-nosnippet>1694</a>    }
-<a href=#1695 id=1695 data-nosnippet>1695</a>    id
-<a href=#1696 id=1696 data-nosnippet>1696</a>}
+<a href=#1645 id=1645 data-nosnippet>1645</a>    <span class="kw">let </span>compressed_delta = <span class="kw-2">&amp;</span>changeset[FOSSIL_HEADER_SIZE..];
+<a href=#1646 id=1646 data-nosnippet>1646</a>    <span class="kw">let </span>raw_delta = decompress_changeset_payload(compressed_delta)<span class="question-mark">?</span>;
+<a href=#1647 id=1647 data-nosnippet>1647</a>
+<a href=#1648 id=1648 data-nosnippet>1648</a>    <span class="kw">let </span>result = fossil_delta::apply(<span class="kw-2">&amp;</span>raw_base, <span class="kw-2">&amp;</span>raw_delta)
+<a href=#1649 id=1649 data-nosnippet>1649</a>        .map_err(|e| DbError::Bootstrap(<span class="macro">format!</span>(<span class="string">"fossil delta apply failed: {e:?}"</span>)))<span class="question-mark">?</span>;
+<a href=#1650 id=1650 data-nosnippet>1650</a>    <span class="kw">if </span>result.len() != expected_len {
+<a href=#1651 id=1651 data-nosnippet>1651</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(version_control_error(<span class="macro">format!</span>(
+<a href=#1652 id=1652 data-nosnippet>1652</a>            <span class="string">"fossil delta declared {expected_len} output bytes but reconstructed {}"</span>,
+<a href=#1653 id=1653 data-nosnippet>1653</a>            result.len()
+<a href=#1654 id=1654 data-nosnippet>1654</a>        )));
+<a href=#1655 id=1655 data-nosnippet>1655</a>    }
+<a href=#1656 id=1656 data-nosnippet>1656</a>    <span class="kw">if </span>!is_sqlite_header(<span class="kw-2">&amp;</span>result) {
+<a href=#1657 id=1657 data-nosnippet>1657</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(version_control_error(
+<a href=#1658 id=1658 data-nosnippet>1658</a>            <span class="string">"fossil delta reconstructed a non-SQLite payload"</span>,
+<a href=#1659 id=1659 data-nosnippet>1659</a>        ));
+<a href=#1660 id=1660 data-nosnippet>1660</a>    }
+<a href=#1661 id=1661 data-nosnippet>1661</a>    <span class="prelude-val">Ok</span>(result)
+<a href=#1662 id=1662 data-nosnippet>1662</a>}
+<a href=#1663 id=1663 data-nosnippet>1663</a>
+<a href=#1664 id=1664 data-nosnippet>1664</a><span class="doccomment">/// Decode a stored changeset.
+<a href=#1665 id=1665 data-nosnippet>1665</a>///
+<a href=#1666 id=1666 data-nosnippet>1666</a>/// Detects fossil delta (v5) by magic header. Anything else is treated as
+<a href=#1667 id=1667 data-nosnippet>1667</a>/// a gzip-compressed full snapshot (fallback).
+<a href=#1668 id=1668 data-nosnippet>1668</a>///
+<a href=#1669 id=1669 data-nosnippet>1669</a>/// Returns raw (uncompressed) SQLite bytes.
+<a href=#1670 id=1670 data-nosnippet>1670</a></span><span class="kw">pub fn </span>apply_delta_changeset(base_data: <span class="kw-2">&amp;</span>[u8], changeset: <span class="kw-2">&amp;</span>[u8]) -&gt; DbResult&lt;Vec&lt;u8&gt;&gt; {
+<a href=#1671 id=1671 data-nosnippet>1671</a>    <span class="kw">if </span>is_fossil_format(changeset) {
+<a href=#1672 id=1672 data-nosnippet>1672</a>        apply_fossil_changeset(base_data, changeset)
+<a href=#1673 id=1673 data-nosnippet>1673</a>    } <span class="kw">else if </span>changeset.starts_with(<span class="kw-2">&amp;</span>DELTA_MAGIC_FOSSIL) {
+<a href=#1674 id=1674 data-nosnippet>1674</a>        <span class="prelude-val">Err</span>(version_control_error(<span class="macro">format!</span>(
+<a href=#1675 id=1675 data-nosnippet>1675</a>            <span class="string">"unsupported fossil delta format version {}"</span>,
+<a href=#1676 id=1676 data-nosnippet>1676</a>            changeset.get(<span class="number">2</span>).copied().unwrap_or_default()
+<a href=#1677 id=1677 data-nosnippet>1677</a>        )))
+<a href=#1678 id=1678 data-nosnippet>1678</a>    } <span class="kw">else </span>{
+<a href=#1679 id=1679 data-nosnippet>1679</a>        <span class="comment">// Snapshot fallback: gzip-compressed full state
+<a href=#1680 id=1680 data-nosnippet>1680</a>        </span><span class="kw">let </span>snapshot = decompress_changeset_payload(changeset)<span class="question-mark">?</span>;
+<a href=#1681 id=1681 data-nosnippet>1681</a>        <span class="kw">if </span>!is_sqlite_header(<span class="kw-2">&amp;</span>snapshot) {
+<a href=#1682 id=1682 data-nosnippet>1682</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(version_control_error(
+<a href=#1683 id=1683 data-nosnippet>1683</a>                <span class="string">"snapshot changeset decompressed to a non-SQLite payload"</span>,
+<a href=#1684 id=1684 data-nosnippet>1684</a>            ));
+<a href=#1685 id=1685 data-nosnippet>1685</a>        }
+<a href=#1686 id=1686 data-nosnippet>1686</a>        <span class="prelude-val">Ok</span>(snapshot)
+<a href=#1687 id=1687 data-nosnippet>1687</a>    }
+<a href=#1688 id=1688 data-nosnippet>1688</a>}
+<a href=#1689 id=1689 data-nosnippet>1689</a>
+<a href=#1690 id=1690 data-nosnippet>1690</a><span class="doccomment">/// Generate a nanoid-style ID (22-char URL-safe random string).
+<a href=#1691 id=1691 data-nosnippet>1691</a></span><span class="kw">fn </span>nanoid() -&gt; String {
+<a href=#1692 id=1692 data-nosnippet>1692</a>    <span class="kw">use </span>std::time::{SystemTime, UNIX_EPOCH};
+<a href=#1693 id=1693 data-nosnippet>1693</a>    <span class="kw">let </span>now = SystemTime::now()
+<a href=#1694 id=1694 data-nosnippet>1694</a>        .duration_since(UNIX_EPOCH)
+<a href=#1695 id=1695 data-nosnippet>1695</a>        .unwrap_or_default()
+<a href=#1696 id=1696 data-nosnippet>1696</a>        .as_nanos();
 <a href=#1697 id=1697 data-nosnippet>1697</a>
-<a href=#1698 id=1698 data-nosnippet>1698</a><span class="attr">#[cfg(test)]
-<a href=#1699 id=1699 data-nosnippet>1699</a>#[path = <span class="string">"version_control_tests.rs"</span>]
-<a href=#1700 id=1700 data-nosnippet>1700</a></span><span class="kw">mod </span>tests;
+<a href=#1698 id=1698 data-nosnippet>1698</a>    <span class="comment">// Simple base62 encoding of timestamp + random suffix
+<a href=#1699 id=1699 data-nosnippet>1699</a>    </span><span class="kw">let </span>charset: <span class="kw-2">&amp;</span>[u8] = <span class="string">b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_-"</span>;
+<a href=#1700 id=1700 data-nosnippet>1700</a>    <span class="kw">let </span><span class="kw-2">mut </span>id = String::with_capacity(<span class="number">21</span>);
+<a href=#1701 id=1701 data-nosnippet>1701</a>    <span class="kw">let </span><span class="kw-2">mut </span>val = now;
+<a href=#1702 id=1702 data-nosnippet>1702</a>    <span class="kw">for _ in </span><span class="number">0</span>..<span class="number">10 </span>{
+<a href=#1703 id=1703 data-nosnippet>1703</a>        id.push(charset[(val % <span class="number">64</span>) <span class="kw">as </span>usize] <span class="kw">as </span>char);
+<a href=#1704 id=1704 data-nosnippet>1704</a>        val /= <span class="number">64</span>;
+<a href=#1705 id=1705 data-nosnippet>1705</a>    }
+<a href=#1706 id=1706 data-nosnippet>1706</a>    <span class="comment">// Add random suffix using a simple hash mix
+<a href=#1707 id=1707 data-nosnippet>1707</a>    </span>val = now
+<a href=#1708 id=1708 data-nosnippet>1708</a>        .wrapping_mul(<span class="number">6364136223846793005</span>)
+<a href=#1709 id=1709 data-nosnippet>1709</a>        .wrapping_add(<span class="number">1442695040888963407</span>);
+<a href=#1710 id=1710 data-nosnippet>1710</a>    <span class="kw">for _ in </span><span class="number">0</span>..<span class="number">11 </span>{
+<a href=#1711 id=1711 data-nosnippet>1711</a>        id.push(charset[(val % <span class="number">64</span>) <span class="kw">as </span>usize] <span class="kw">as </span>char);
+<a href=#1712 id=1712 data-nosnippet>1712</a>        val /= <span class="number">64</span>;
+<a href=#1713 id=1713 data-nosnippet>1713</a>    }
+<a href=#1714 id=1714 data-nosnippet>1714</a>    id
+<a href=#1715 id=1715 data-nosnippet>1715</a>}
+<a href=#1716 id=1716 data-nosnippet>1716</a>
+<a href=#1717 id=1717 data-nosnippet>1717</a><span class="attr">#[cfg(test)]
+<a href=#1718 id=1718 data-nosnippet>1718</a>#[path = <span class="string">"version_control_tests.rs"</span>]
+<a href=#1719 id=1719 data-nosnippet>1719</a></span><span class="kw">mod </span>tests;
 </code></pre></div></section></main></body></html>

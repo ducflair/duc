@@ -25,6 +25,10 @@
 </blockquote>
 <h2 id="documentation" class="tsd-anchor-link">Documentation<a href="#documentation" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>For detailed documentation, including all available types and utility functions, visit our <a href="https://duc.ducflair.com">Documentation</a>.</p>
+<h2 id="native-hosts" class="tsd-anchor-link">Native hosts<a href="#native-hosts" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>The package publishes the Rust sources of its PDF-to-SVG step (<code>src/pdf2svg</code>), so a native host
+can depend on them by path. <code>convertPdfToSvg(pdf, convert)</code> and <code>ducToSvg(source, options, { pdf, svg })</code> accept converters for their WebAssembly calls; pdf2svg's
+<code>convert_pdf_to_svg_json</code> returns the same JSON document.</p>
 <h2 id="tools" class="tsd-anchor-link">Tools<a href="#tools" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <ul>
 <li><a href="https://scopture.com/w/hollow">Playground</a>: Experiment with the <code>duc</code> format in a live environment.</li>
@@ -52,6 +56,7 @@
 <div class="tsd-accordion-details"><a href="#ducsvg"><span>ducsvg</span></a>
 <ul>
 <li><a href="#documentation"><span>Documentation</span></a></li>
+<li><a href="#native-hosts"><span>Native hosts</span></a></li>
 <li><a href="#tools"><span>Tools</span></a></li>
 <li><a href="#contributing"><span>Contributing</span></a></li>
 <li><a href="#license"><span>License</span></a></li></ul></div></details></div>
