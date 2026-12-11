@@ -1313,22 +1313,32 @@ fn validate_version_graph_integrity(
     Ok(())
 }
 
-fn normalize_version_graph_metadata(graph: &mut VersionGraph) {
-    if !graph.user_checkpoint_version_id.is_empty()
-        && !graph
-            .checkpoints
-            .iter()
-            .any(|checkpoint| checkpoint.base.id == graph.user_checkpoint_version_id)
-    {
-        graph.user_checkpoint_version_id.clear();
-    }
+/// The pointers and totals that describe a graph's stored versions, as
+/// `validate_version_graph_integrity` requires them.
+pub(crate) struct NormalizedVersionGraphMetadata {
+    pub user_checkpoint_version_id: String,
+    pub latest_version_id: String,
+    pub metadata: VersionGraphMetadata,
+}
 
-    graph.metadata.chain_count = if graph.chains.is_empty() {
+pub(crate) fn normalized_version_graph_metadata(graph: &VersionGraph) -> NormalizedVersionGraphMetadata {
+    let user_checkpoint_version_id = if graph
+        .checkpoints
+        .iter()
+        .any(|checkpoint| checkpoint.base.id == graph.user_checkpoint_version_id)
+    {
+        graph.user_checkpoint_version_id.clone()
+    } else {
+        String::new()
+    };
+
+    let mut metadata = graph.metadata.clone();
+    metadata.chain_count = if graph.chains.is_empty() {
         1
     } else {
         i32::try_from(graph.chains.len()).unwrap_or(i32::MAX)
     };
-    graph.metadata.total_size = graph
+    metadata.total_size = graph
         .checkpoints
         .iter()
         .map(|checkpoint| checkpoint.size_bytes)
@@ -1350,14 +1360,23 @@ fn normalize_version_graph_metadata(graph: &mut VersionGraph) {
         )
     });
 
-    if let Some((version, schema_version, id)) = latest_checkpoint.chain(latest_delta).max() {
-        graph.latest_version_id = id.to_owned();
-        graph.metadata.current_version = version;
-        graph.metadata.current_schema_version = schema_version;
+    let latest_version_id = if let Some((version, schema_version, id)) = latest_checkpoint.chain(latest_delta).max() {
+        metadata.current_version = version;
+        metadata.current_schema_version = schema_version;
+        id.to_owned()
     } else {
-        graph.latest_version_id.clear();
-        graph.metadata.current_version = 0;
-    }
+        metadata.current_version = 0;
+        String::new()
+    };
+
+    NormalizedVersionGraphMetadata { user_checkpoint_version_id, latest_version_id, metadata }
+}
+
+fn normalize_version_graph_metadata(graph: &mut VersionGraph) {
+    let normalized = normalized_version_graph_metadata(graph);
+    graph.user_checkpoint_version_id = normalized.user_checkpoint_version_id;
+    graph.latest_version_id = normalized.latest_version_id;
+    graph.metadata = normalized.metadata;
 }
 
 pub(crate) fn read_checkpoint_data(

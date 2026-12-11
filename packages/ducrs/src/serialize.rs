@@ -1664,6 +1664,14 @@ fn write_version_graph(
     chunk_size: usize,
 ) -> SerializeResult<()> {
     let Some(vg) = vg else { return Ok(()) };
+    // Store only what reading accepts. Callers drop versions whose bodies they could not load
+    // (ducjs skips checkpoints without data), and a chain rooted at a dropped checkpoint or a
+    // pointer to a dropped version would otherwise make the whole document unreadable.
+    let normalized = crate::api::version_control::normalized_version_graph_metadata(vg);
+    let chain_of = |schema_version: i32| vg.chains.iter().find(|chain| chain.schema_version == schema_version).map(|chain| chain.id.as_str());
+    let written_root = |chain: &crate::types::VersionChain| chain.root_checkpoint_id.clone().filter(|root| {
+        vg.checkpoints.iter().any(|checkpoint| checkpoint.base.id == *root && chain_of(checkpoint.schema_version) == Some(chain.id.as_str()))
+    });
 
     tx.execute(
         "INSERT OR REPLACE INTO version_graph (
@@ -1676,12 +1684,12 @@ fn write_version_graph(
             total_size
          ) VALUES (1, ?1, ?2, ?3, ?4, ?5, ?6)",
         params![
-            vg.metadata.current_version,
-            vg.metadata.current_schema_version,
-            vg.user_checkpoint_version_id,
-            vg.latest_version_id,
-            vg.metadata.chain_count,
-            vg.metadata.total_size,
+            normalized.metadata.current_version,
+            normalized.metadata.current_schema_version,
+            normalized.user_checkpoint_version_id,
+            normalized.latest_version_id,
+            normalized.metadata.chain_count,
+            normalized.metadata.total_size,
         ],
     )?;
 
@@ -1719,7 +1727,7 @@ fn write_version_graph(
                 chain.start_version,
                 chain.end_version,
                 migration_id,
-                chain.root_checkpoint_id,
+                written_root(chain),
             ])?;
         }
     }

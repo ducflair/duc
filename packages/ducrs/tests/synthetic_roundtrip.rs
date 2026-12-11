@@ -266,3 +266,32 @@ fn in_place_phase_changes_keep_history_and_reject_blank_closing_reasons() {
     assert_eq!(charter.phase_history[1].changed_at, 201);
     assert_eq!(charter.phase_history[1].closed_reason.as_deref(), Some("Approved"));
 }
+
+/// A caller that could not load some version bodies drops those versions (ducjs skips checkpoints
+/// without data) but keeps the chains and pointers that named them. The written document must
+/// still open, with its graph describing only the versions it stores.
+#[test]
+fn dropped_versions_never_leave_dangling_chains_or_pointers() {
+    let mut state = common::synthetic_roundtrip_state();
+    let graph = state.version_graph.as_mut().expect("version graph");
+    assert!(graph.chains.iter().any(|chain| chain.root_checkpoint_id.is_some()));
+    let kept = graph.checkpoints.iter().max_by_key(|checkpoint| checkpoint.version_number).cloned();
+    graph.checkpoints.retain(|checkpoint| Some(&checkpoint.base.id) == kept.as_ref().map(|kept| &kept.base.id)
+        && graph.chains.iter().all(|chain| chain.root_checkpoint_id.as_ref() != Some(&checkpoint.base.id)));
+    graph.deltas.clear();
+
+    let bytes = duc::serialize::serialize_duc_to_bytes(&state).expect("serialize without dropped versions");
+    let parsed = duc::parse::parse_duc_bytes(&bytes).expect("a written document must open");
+    let graph = parsed.version_graph.expect("version graph");
+    let stored: Vec<&str> = graph.checkpoints.iter().map(|checkpoint| checkpoint.base.id.as_str()).collect();
+    for chain in &graph.chains {
+        if let Some(root) = &chain.root_checkpoint_id {
+            assert!(stored.contains(&root.as_str()), "chain {} keeps a root it does not store", chain.id);
+        }
+    }
+    assert!(graph.user_checkpoint_version_id.is_empty() || stored.contains(&graph.user_checkpoint_version_id.as_str()));
+    let latest = graph.checkpoints.iter().map(|checkpoint| (checkpoint.version_number, checkpoint.base.id.as_str())).max();
+    assert_eq!(graph.latest_version_id, latest.map(|(_, id)| id.to_owned()).unwrap_or_default());
+    assert_eq!(graph.metadata.current_version, latest.map(|(version, _)| version).unwrap_or(0));
+    assert_eq!(graph.metadata.total_size, graph.checkpoints.iter().map(|checkpoint| checkpoint.size_bytes).sum::<i64>());
+}

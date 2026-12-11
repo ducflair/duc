@@ -12,7 +12,7 @@
 import { WASI } from "node:wasi";
 import { spawn } from "node:child_process";
 import { readFileSync, existsSync, writeFileSync, unlinkSync, mkdirSync, statSync, rmdirSync, rmSync, mkdtempSync } from "node:fs";
-import { join, dirname, resolve } from "node:path";
+import { basename, join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import os from "node:os";
 import type { ExportedDataState } from "./types";
@@ -247,7 +247,7 @@ const runWasi = async (args: string[], preopens: Record<string, string>) => {
       const { readFileSync } = require('node:fs');
       const config = JSON.parse(readFileSync(process.argv[1], 'utf8'));
       const wasi = new WASI({ version: 'preview1', args: config.args, preopens: config.preopens, env: {} });
-      WebAssembly.compile(readFileSync(config.binaryPath)).then(module => WebAssembly.instantiate(module, wasi.getImportObject())).then(instance => wasi.start(instance)).catch(error => { console.error(error); process.exitCode = 1; });
+      WebAssembly.compile(readFileSync(config.binaryPath)).then(module => WebAssembly.instantiate(module, wasi.getImportObject())).then(instance => { const code = wasi.start(instance); if (typeof code === 'number' && code !== 0) process.exitCode = code; }).catch(error => { console.error(error); process.exitCode = 1; });
     `;
     try {
       await new Promise<void>((resolve, reject) => {
@@ -272,12 +272,17 @@ const runWasi = async (args: string[], preopens: Record<string, string>) => {
   const module = await WebAssembly.compile(wasmBinary);
   const instance = await WebAssembly.instantiate(module, imports as WebAssembly.Imports);
 
+  let exitCode: unknown;
   try {
-    wasi.start(instance);
+    exitCode = wasi.start(instance);
   } catch (e: any) {
     if (!isSuccessfulWasiExit(e)) {
       throw e;
     }
+  }
+  // Node returns, rather than throws, the exit code of a WASI program by default.
+  if (typeof exitCode === "number" && exitCode !== 0) {
+    throw new Error(`WASI serialization failed (${exitCode})`);
   }
 };
 
@@ -323,6 +328,82 @@ export async function serializeStateToDucFile(
     }
 
     return statSync(outputPath).size;
+  } finally {
+    try { rmSync(manifestDir, { recursive: true, force: true }); } catch {}
+  }
+}
+
+/**
+ * Write the document state into an uncompressed `.duc` SQLite database. External revision
+ * bodies are added afterwards with {@link appendExternalFilesToDucDatabase}, and the caller
+ * gzip-compresses the database (a `.duc` file is the gzipped database), so a host never has
+ * to stage every revision, the database and the compressed output on disk at the same time.
+ */
+export async function writeDucDatabase(
+  state: Partial<ExportedDataState>,
+  databasePath: string,
+  tempDir?: string,
+): Promise<void> {
+  const tmpDir = tempDir ?? getDefaultTempDir();
+  mkdirSync(tmpDir, { recursive: true });
+  const manifestDir = mkdtempSync(join(tmpDir, "duc-wasi-state-"));
+  const database = resolve(databasePath);
+  try {
+    writeFileSync(join(manifestDir, "state.json"), JSON.stringify(prepareStateForWasi(state), jsonReplacer));
+    await runWasi(
+      ["ducjs-wasi", "--write-database", "/tmp/state.json", `/output/${basename(database)}`],
+      { "/tmp": manifestDir, "/output": dirname(database) },
+    );
+  } finally {
+    try { rmSync(manifestDir, { recursive: true, force: true }); } catch {}
+  }
+  if (!existsSync(database)) {
+    throw new Error(`WASI binary did not produce database: ${database}`);
+  }
+}
+
+/**
+ * Stream external revision bodies from local files into a database written by
+ * {@link writeDucDatabase}. Each revision's metadata must already be in the written state;
+ * a revision without a recorded size takes the size of its streamed body.
+ */
+export async function appendExternalFilesToDucDatabase(
+  databasePath: string,
+  entries: StreamFileEntry[],
+  tempDir?: string,
+): Promise<void> {
+  if (!entries.length) return;
+  const database = resolve(databasePath);
+  if (!existsSync(database)) {
+    throw new Error(`Database does not exist: ${database}`);
+  }
+  const tmpDir = tempDir ?? getDefaultTempDir();
+  mkdirSync(tmpDir, { recursive: true });
+  const manifestDir = mkdtempSync(join(tmpDir, "duc-wasi-append-"));
+  // Each input directory gets its own guest mount: a host path under the system temp
+  // directory would otherwise resolve inside the "/tmp" preopen.
+  const inputDirectories = new Map<string, string>();
+  const guestEntries = entries.map((entry) => {
+    const source = resolve(entry.sourcePath);
+    const directory = dirname(source);
+    let guestDirectory = inputDirectories.get(directory);
+    if (!guestDirectory) {
+      guestDirectory = `/input-${inputDirectories.size}`;
+      inputDirectories.set(directory, guestDirectory);
+    }
+    return { ...entry, sourcePath: `${guestDirectory}/${basename(source)}` };
+  });
+  try {
+    writeFileSync(
+      join(manifestDir, "external-files.jsonl"),
+      guestEntries.map((entry) => JSON.stringify(entry)).join("\n") + "\n",
+    );
+    const preopens: Record<string, string> = { "/tmp": manifestDir, "/output": dirname(database) };
+    for (const [hostDirectory, guestDirectory] of inputDirectories) preopens[guestDirectory] = hostDirectory;
+    await runWasi(
+      ["ducjs-wasi", "--append-external", `/output/${basename(database)}`, "/tmp/external-files.jsonl"],
+      preopens,
+    );
   } finally {
     try { rmSync(manifestDir, { recursive: true, force: true }); } catch {}
   }

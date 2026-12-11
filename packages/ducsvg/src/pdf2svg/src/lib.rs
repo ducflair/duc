@@ -34,25 +34,24 @@ pub fn convert_pdf_to_svg_pages(pdf_bytes: &[u8]) -> Result<Vec<String>, String>
     Ok(svg_pages)
 }
 
+/// The JSON document `convert_pdf_to_svg_rs` returns. Native hosts call it directly so their
+/// output matches the WebAssembly conversion exactly.
+pub fn convert_pdf_to_svg_json(pdf_data: &[u8]) -> Result<String, String> {
+    let pages: Vec<SvgPage> = convert_pdf_to_svg_pages(pdf_data)?
+        .into_iter()
+        .enumerate()
+        .map(|(i, svg)| SvgPage {
+            svg,
+            page_index: i + 1,
+        })
+        .collect();
+
+    serde_json::to_string(&ConversionResult { pages })
+        .map_err(|e| format!("JSON serialization failed: {}", e))
+}
+
 /// WASM binding: Convert PDF bytes to JSON array of SVG pages
 #[wasm_bindgen]
 pub fn convert_pdf_to_svg_rs(pdf_data: &[u8]) -> Result<String, JsValue> {
-    match convert_pdf_to_svg_pages(pdf_data) {
-        Ok(svg_strings) => {
-            let pages: Vec<SvgPage> = svg_strings
-                .into_iter()
-                .enumerate()
-                .map(|(i, svg)| SvgPage {
-                    svg,
-                    page_index: i + 1,
-                })
-                .collect();
-
-            let result = ConversionResult { pages };
-
-            serde_json::to_string(&result)
-                .map_err(|e| JsValue::from_str(&format!("JSON serialization failed: {}", e)))
-        }
-        Err(e) => Err(JsValue::from_str(&e)),
-    }
+    convert_pdf_to_svg_json(pdf_data).map_err(|e| JsValue::from_str(&e))
 }

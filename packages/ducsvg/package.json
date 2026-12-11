@@ -52,7 +52,9 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "src/pdf2svg/Cargo.toml",
+    "src/pdf2svg/src"
   ],
   "publishConfig": {
     "access": "public"

@@ -16,6 +16,19 @@ export interface CanvasRegion {
   padding?: number;
 }
 
+/**
+ * Fetches the fonts a canvas session needs, preferring supplied bytes. Native hosts resolve
+ * fonts with this too, so both compilers embed the same faces.
+ */
+export async function resolveCanvasFonts(families: readonly string[], suppliedFonts: ReadonlyMap<string, Uint8Array> = new Map()) {
+  const fetched = await fetchFontsForFamilies(families.filter(family => !suppliedFonts.has(family)));
+  for (const family of families) {
+    const bytes = suppliedFonts.get(family);
+    if (bytes) fetched.fontMap.set(family, bytes);
+  }
+  return fetched;
+}
+
 /** One instance per drawing/worker. Only immutable patches cross the worker boundary. */
 export class CanvasPdfSession {
   private native: any = null;
@@ -25,13 +38,8 @@ export class CanvasPdfSession {
 
   constructor(private readonly suppliedFonts: ReadonlyMap<string, Uint8Array> = new Map()) {}
 
-  private async resolveFonts(families: readonly string[]) {
-    const fetched = await fetchFontsForFamilies(families.filter(family => !this.suppliedFonts.has(family)));
-    for (const family of families) {
-      const bytes = this.suppliedFonts.get(family);
-      if (bytes) fetched.fontMap.set(family, bytes);
-    }
-    return fetched;
+  private resolveFonts(families: readonly string[]) {
+    return resolveCanvasFonts(families, this.suppliedFonts);
   }
 
   async initialize(state: Partial<ExportedDataState>): Promise<void> {
