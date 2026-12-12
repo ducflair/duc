@@ -9,7 +9,6 @@
  * streams files into a SQLite database, then gzip-compresses to produce a .duc file.
  */
 
-import { WASI } from "node:wasi";
 import { spawn } from "node:child_process";
 import { readFileSync, existsSync, writeFileSync, unlinkSync, mkdirSync, statSync, rmdirSync, rmSync, mkdtempSync } from "node:fs";
 import { basename, join, dirname, resolve } from "node:path";
@@ -235,55 +234,33 @@ const writeExternalFileSidecars = (
 
 const runWasi = async (args: string[], preopens: Record<string, string>) => {
   const wasmBinary = await loadWasiBinary();
-  if (isBunRuntime()) {
-    // Run SQLite WASI with Node's implementation; Bun can trap in call_indirect.
-    const directory = mkdtempSync(join(os.tmpdir(), "duc-wasi-node-"));
-    const binaryPath = join(directory, "serializer.wasm");
-    const configPath = join(directory, "config.json");
-    writeFileSync(binaryPath, wasmBinary);
-    writeFileSync(configPath, JSON.stringify({ args, preopens, binaryPath }));
-    const script = `
-      const { WASI } = require('node:wasi');
-      const { readFileSync } = require('node:fs');
-      const config = JSON.parse(readFileSync(process.argv[1], 'utf8'));
-      const wasi = new WASI({ version: 'preview1', args: config.args, preopens: config.preopens, env: {} });
-      WebAssembly.compile(readFileSync(config.binaryPath)).then(module => WebAssembly.instantiate(module, wasi.getImportObject())).then(instance => { const code = wasi.start(instance); if (typeof code === 'number' && code !== 0) process.exitCode = code; }).catch(error => { console.error(error); process.exitCode = 1; });
-    `;
-    try {
-      await new Promise<void>((resolve, reject) => {
-        const child = spawn(process.env.DUCJS_NODE_PATH || 'node', ['--no-warnings', '-e', script, configPath], { stdio: ['ignore', 'ignore', 'pipe'] });
-        let errors = '';
-        child.stderr.on('data', chunk => { if (errors.length < 16384) errors += chunk.toString().slice(0, 16384 - errors.length); });
-        child.once('error', error => reject(new Error(`Cannot launch Node.js WASI runtime: ${error.message}`)));
-        child.once('close', code => code === 0 ? resolve() : reject(new Error(`WASI serialization failed (${code}): ${errors.trim()}`)));
-      });
-    } finally { rmSync(directory, { recursive: true, force: true }); }
-    return;
-  }
-  const wasi = new WASI({
-    version: "preview1",
-    args,
-    env: {} as Record<string, string>,
-    preopens,
-  });
-  const imports = typeof (wasi as { getImportObject?: () => WebAssembly.Imports }).getImportObject === "function"
-    ? (wasi as { getImportObject: () => WebAssembly.Imports }).getImportObject()
-    : { wasi_snapshot_preview1: (wasi as unknown as { wasiImport: WebAssembly.ModuleImports }).wasiImport };
-  const module = await WebAssembly.compile(wasmBinary);
-  const instance = await WebAssembly.instantiate(module, imports as WebAssembly.Imports);
-
-  let exitCode: unknown;
+  // The serializer runs in its own Node.js process, so a fault cannot take down the host (Bun's
+  // WASI can also trap in call_indirect). With TurboFan fast API calls, a garbage collection that
+  // Node's WASI allocator starts inside a syscall segfaults V8 (Node 22, large drawings whose
+  // serializer memory grows between reads); the slow call path collects safely.
+  const directory = mkdtempSync(join(os.tmpdir(), "duc-wasi-node-"));
+  const binaryPath = join(directory, "serializer.wasm");
+  const configPath = join(directory, "config.json");
+  writeFileSync(binaryPath, wasmBinary);
+  writeFileSync(configPath, JSON.stringify({ args, preopens, binaryPath }));
+  const script = `
+    const { WASI } = require('node:wasi');
+    const { readFileSync } = require('node:fs');
+    const config = JSON.parse(readFileSync(process.argv[1], 'utf8'));
+    const wasi = new WASI({ version: 'preview1', args: config.args, preopens: config.preopens, env: {} });
+    WebAssembly.compile(readFileSync(config.binaryPath)).then(module => WebAssembly.instantiate(module, wasi.getImportObject())).then(instance => { const code = wasi.start(instance); if (typeof code === 'number' && code !== 0) process.exitCode = code; }).catch(error => { console.error(error); process.exitCode = 1; });
+  `;
+  const node = process.env.DUCJS_NODE_PATH || (isBunRuntime() ? 'node' : process.execPath);
   try {
-    exitCode = wasi.start(instance);
-  } catch (e: any) {
-    if (!isSuccessfulWasiExit(e)) {
-      throw e;
-    }
-  }
-  // Node returns, rather than throws, the exit code of a WASI program by default.
-  if (typeof exitCode === "number" && exitCode !== 0) {
-    throw new Error(`WASI serialization failed (${exitCode})`);
-  }
+    await new Promise<void>((resolve, reject) => {
+      const child = spawn(node, ['--no-warnings', '--no-turbo-fast-api-calls', '-e', script, configPath], { stdio: ['ignore', 'ignore', 'pipe'] });
+      // The serializer logs progress to stderr; the end of it holds the failure.
+      let errors = '';
+      child.stderr.on('data', chunk => { errors = (errors + chunk.toString()).slice(-16384); });
+      child.once('error', error => reject(new Error(`Cannot launch Node.js WASI runtime: ${error.message}`)));
+      child.once('close', (code, signal) => code === 0 ? resolve() : reject(new Error(`WASI serialization failed (${code ?? signal}): ${errors.trim()}`)));
+    });
+  } finally { rmSync(directory, { recursive: true, force: true }); }
 };
 
 export async function serializeStateToDucFile(
