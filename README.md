@@ -53,7 +53,7 @@ The project is licensed under the MIT License. See the [LICENSE](./LICENSE) file
 
 ## Community and Support
 
-Join our growing community to discuss, collaborate, and share insights about the duc format. Connect with us on [Scopture Community](https://site.scopture.com/community). For support, feel free to open an issue or contact us at [Support](https://ducflair.com/support) or check our [Forum](https://help.ducflair.com/c/duc)
+Join our growing community to discuss, collaborate, and share insights about the duc format. Connect with us on [Scopture Community](https://site.scopture.com/community). Report bugs and request features in [GitHub Issues](https://github.com/ducflair/duc/issues), or email [Ducflair Support](mailto:support@ducflair.com).
 
 ---
 

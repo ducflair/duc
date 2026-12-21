@@ -93,6 +93,23 @@ def _element_to_camel(wrapper_or_element: Any) -> dict:
     return result
 
 
+def _normalize_linear_dimensions(element: dict) -> None:
+    """Derive standalone line and arrow extents without changing their points."""
+    if not isinstance(element, dict) or element.get("type") not in ("line", "arrow"):
+        return
+    if element.get("instanceId") or element.get("startBinding") or element.get("endBinding"):
+        return
+    points = element.get("points")
+    if not isinstance(points, list) or len(points) < 2:
+        return
+    try:
+        xs, ys = zip(*((point["x"], point["y"]) for point in points))
+        width, height = max(xs) - min(xs), max(ys) - min(ys)
+    except (KeyError, TypeError):
+        return
+    element["width"], element["height"] = width, height
+
+
 def _convert_external_files(
     entries: Optional[Any],
 ) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, bytes]]]:
@@ -556,6 +573,8 @@ def serialize_duc(
     files_meta, files_data = _convert_external_files(external_files)
 
     serialized_elements = [_element_to_camel(e) for e in (elements or [])]
+    for element in serialized_elements:
+        _normalize_linear_dimensions(element)
 
     if validate_embedded_code:
         _validate_embedded_code(

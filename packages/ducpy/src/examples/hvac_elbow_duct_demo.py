@@ -12,7 +12,7 @@ import ducpy as duc
 
 def hvac_elbow_duct_model_code():
     import math
-    from build123d import BuildPart, Circle, Plane, Vector, loft, add, extrude, Mode, BuildSketch
+    from build123d import BuildPart, Circle, Plane, Vector, loft, insert, extrude, Mode, BuildSketch
     from ocp_vscode import show
 
     # Parameters for the HVAC duct
@@ -69,7 +69,7 @@ def hvac_elbow_duct_model_code():
                 Circle(pipe_radius)
             outer_profiles.append(s.sketch)
         outer_shell = loft(outer_profiles, ruled=True)
-        add(outer_shell)
+        insert(outer_shell)
 
         # Connection rings at elbow joints
         for idx in elbow_joint_indices:
@@ -78,7 +78,7 @@ def hvac_elbow_duct_model_code():
                 with BuildSketch(p):
                     Circle(pipe_radius + bead_height)
                 extrude(amount=bead_width / 2, both=True)
-            add(ring.part)
+            insert(ring.part)
 
         # Subtractive hollow core
         inner_profiles = []
@@ -87,7 +87,7 @@ def hvac_elbow_duct_model_code():
                 Circle(pipe_radius - wall_thickness)
             inner_profiles.append(s.sketch)
         inner_core = loft(inner_profiles, ruled=True)
-        add(inner_core, mode=Mode.SUBTRACT)
+        insert(inner_core, mode=Mode.SUBTRACT)
 
     show(assembly, colors=[(200 / 255, 200 / 255, 205 / 255)])
 

@@ -485,6 +485,8 @@ def test_search_finds_external_dxf_content(test_output_dir, request):
 
 
 @pytest.mark.slow
+# The shared drawing includes a saved model authored with the legacy add() API.
+@pytest.mark.filterwarnings(r"ignore:add\(\) is deprecated; use insert\(\) instead\.:DeprecationWarning")
 def test_search_finds_python_generated_content(test_output_dir, request):
     parsed = parse_duc(str(_asset_input_path(ASSET)))
     expected_ids = {

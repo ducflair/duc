@@ -16,6 +16,8 @@ The `ducpy` package is the official Python implementation of the `.duc` project-
 
 ## Installation
 
+ducpy requires Python 3.12 or later.
+
 ```bash
 pip install ducpy
 ```

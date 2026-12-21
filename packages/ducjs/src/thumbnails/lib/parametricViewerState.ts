@@ -236,7 +236,7 @@ const applyUnbatchedViewerState = (
       (viewer as any).setTransparent?.(display.transparent);
       (viewer as any).setBlackEdges?.(display.blackEdges);
       (viewer as any).setAxes?.(display.axesVisible);
-      (viewer as any).setAxes0?.(display.axesAtOrigin);
+      (viewer as any).setAxes0?.(display.axesAtOrigin ?? false);
       (viewer as any).setGrids?.([gridXY, gridXZ, gridYZ]);
     }
 

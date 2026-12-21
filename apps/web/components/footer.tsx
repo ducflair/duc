@@ -1,5 +1,5 @@
 import { ThemeToggle } from "@/components/theme-toggle";
-import { FORUM_URL, GITHUB_URL } from "@/constants/links";
+import { GITHUB_URL, ISSUES_URL } from "@/constants/links";
 import { BLOG, DOCS, HOME } from "@/constants/routes";
 import Link from "next/link";
 
@@ -16,8 +16,8 @@ const links = [{
   title: 'GitHub',
   href: GITHUB_URL
 }, {
-  title: 'Forum',
-  href: FORUM_URL
+  title: 'GitHub Issues',
+  href: ISSUES_URL
 }];
 const currentYear = new Date().getFullYear();
 

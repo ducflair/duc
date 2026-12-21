@@ -5,6 +5,7 @@ from __future__ import annotations
 import struct
 from pathlib import Path
 
+import build123d
 from build123d import Box, Compound, RigidJoint, Shape, export_step
 
 from ducpy.builders.sql_builder import DucSQL
@@ -15,6 +16,7 @@ from ducpy.search import (
     extract_model_build123d_text,
     search_duc_models,
 )
+from ducpy.search import search_build123d
 
 from _dev.dev_utils import get_duc_fixture_path
 
@@ -42,7 +44,7 @@ def _build_step_bytes(tmp_path: Path) -> bytes:
     assembly = Compound(
         children=[housing],
         label="Search Gear Assembly",
-        material="Anodized Aluminum",
+        material="aluminum",
     )
     RigidJoint("drive shaft mount", assembly)
     path = tmp_path / "search-assembly.step"
@@ -145,7 +147,7 @@ def test_extract_shape_text_covers_labels_material_joints_and_viewer_names():
     root = Compound(
         children=[child],
         label="Pump Assembly",
-        material="Stainless Steel",
+        material="stainless",
     )
     RigidJoint("inlet flange", root)
 
@@ -155,7 +157,8 @@ def test_extract_shape_text_covers_labels_material_joints_and_viewer_names():
 
     assert "Pump Assembly" in result.texts_by_kind("label")
     assert "Bearing Carrier" in result.texts_by_kind("label")
-    assert result.texts_by_kind("material") == ["Stainless Steel"]
+    material_name = getattr(root.material, "name", root.material)
+    assert [item.text for item in result.items if item.kind == "material" and item.owner == "Pump Assembly"] == [material_name]
     assert result.texts_by_kind("joint") == ["inlet flange"]
     assert result.texts_by_kind("viewer_name") == ["Rendered Pump"]
 
@@ -235,6 +238,34 @@ def test_sqlite_step_model_is_ranked_by_imported_label(tmp_path):
     )
     assert response.total_hits == 1
     assert response.results[0].element_id == element["id"]
+
+
+def test_python_model_search_detects_geometry_from_attachment_contents(tmp_path, monkeypatch):
+    step_bytes = _build_step_bytes(tmp_path)
+    attachments = {"source": b"from build123d import Box\nresult = Box(1, 2, 3)\n", "geometry": step_bytes}
+
+    def stream_fixture(_source, file_id, output_path):
+        return output_path.write_bytes(attachments[file_id])
+
+    imported = []
+    import_step = build123d.import_step
+
+    def record_step(path):
+        imported.append(("step", Path(path).read_bytes()))
+        return import_step(path)
+
+    def record_stl(path):
+        imported.append(("stl", Path(path).read_bytes()))
+
+    monkeypatch.setattr(search_build123d, "stream_active_external_file_to_path", stream_fixture)
+    monkeypatch.setattr(build123d, "import_step", record_step)
+    monkeypatch.setattr(build123d, "import_stl", record_stl)
+    element = {"model_type": "python", "file_ids": ["source", "geometry"]}
+
+    result = extract_model_build123d_text("unused.duc", element)
+
+    assert imported == [("step", step_bytes)]
+    assert "Search Gear Housing" in result.text
 
 
 def test_universal_step_model_extracts_and_searches_real_product_metadata(tmp_path):

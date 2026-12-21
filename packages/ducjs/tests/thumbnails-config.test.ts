@@ -4,9 +4,14 @@ import {
   resolveCameraPreset,
   resolveModelViewConfig,
 } from "../src/thumbnails/cameraPresets";
+import { mapViewerStateToOptions } from "../src/thumbnails/lib/mapViewerStateToOptions";
 import type { Viewer3DState } from "../src/types/elements";
 
 describe("thumbnails camera presets and config resolver", () => {
+  it("defaults axes at the origin to off without a saved viewer state", () => {
+    expect(mapViewerStateToOptions(null).viewerOptions.axes0).toBe(false);
+  });
+
   it("computes lookAt quaternion for isometric viewpoint", () => {
     const q = computeLookAtQuaternion([100, -100, 100], [0, 0, 0], [0, 0, 1]);
     expect(q).toBeArray();
@@ -97,6 +102,12 @@ describe("thumbnails camera presets and config resolver", () => {
     expect(resolved.explode.active).toBe(true);
     expect(resolved.explode.value).toBe(15);
     expect(resolved.clipping.x.enabled).toBe(true);
+    expect(resolved.display.axesAtOrigin).toBe(true);
+    expect(mapViewerStateToOptions(mockViewerState).viewerOptions.axes0).toBe(true);
+    mockViewerState.display.axesAtOrigin = false;
+    expect(mapViewerStateToOptions(mockViewerState).viewerOptions.axes0).toBe(false);
+    Reflect.deleteProperty(mockViewerState.display, "axesAtOrigin");
+    expect(mapViewerStateToOptions(mockViewerState).viewerOptions.axes0).toBe(false);
 
     // Default when none provided is transparent
     const defaultResolved = resolveModelViewConfig({});

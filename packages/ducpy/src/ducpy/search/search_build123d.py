@@ -168,7 +168,8 @@ def _iter_shape_text(
         if _is_meaningful(label):
             yield Build123dTextItem(label, "label", owner=owner, field="label")
 
-        material = _clean(getattr(shape, "material", ""))
+        raw_material = getattr(shape, "material", None)
+        material = _clean(getattr(raw_material, "name", raw_material))
         if _is_meaningful(material):
             yield Build123dTextItem(material, "material", owner=owner, field="material")
 
@@ -251,8 +252,8 @@ def _iter_step_semantic_text(path: str | Path) -> Iterator[Build123dTextItem]:
     """Read approved STEP entity fields through Open Cascade, never source text."""
 
     try:
-        from OCP.IFSelect import IFSelect_ReturnStatus
-        from OCP.STEPControl import STEPControl_Reader
+        from nanocct.IFSelect import IFSelect_ReturnStatus
+        from nanocct.STEPControl import STEPControl_Reader
 
         reader = STEPControl_Reader()
         if reader.ReadFile(os.fspath(path)) != IFSelect_ReturnStatus.IFSelect_RetDone:
@@ -349,15 +350,15 @@ def _ascii_stl_name(path: str | Path) -> str:
 
 
 def _extract_stl_path_text(path: str | Path) -> Build123dText:
+    name = _ascii_stl_name(path)
+    if not name:
+        return Build123dText()
     try:
         from build123d import import_stl
 
         import_stl(path)
     except Exception as exc:
         logger.debug("Failed to import STL for search: %s", exc)
-        return Build123dText()
-    name = _ascii_stl_name(path)
-    if not name:
         return Build123dText()
     return Build123dText((Build123dTextItem(name, "stl_solid", field="solid"),))
 
@@ -559,12 +560,13 @@ def extract_model_build123d_text(
         logger.debug("Code execution captured no searchable build123d metadata")
 
     items: list[Build123dTextItem] = []
+    # Python models can link both source files and geometry, so sniff their contents.
+    suffix = {"stl": ".stl", "python": ""}.get(model_type, ".step")
+    effective_type = None if model_type == "python" else model_type
     with tempfile.TemporaryDirectory(prefix="ducpy-build123d-") as tmpdir:
         for index, file_id in enumerate(file_ids):
-            suffix = ".stl" if model_type == "stl" else ".step"
             target = Path(tmpdir) / f"model-file-{index}{suffix}"
             if stream_active_external_file_to_path(duc_source, file_id, target) <= 0:
                 continue
-            effective_type = model_type if model_type != "python" else None
             items.extend(extract_build123d_path_text(target, effective_type).items)
     return Build123dText(_dedupe(items))
