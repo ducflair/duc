@@ -17,11 +17,14 @@ import hashlib
 import json
 import subprocess
 import sys
+import tarfile
+from email.parser import BytesParser
+from html import escape
 from pathlib import Path
+from zipfile import ZipFile
 
 REPO = "ducflair/duc"
 PACKAGE_NAME = "ducpy"
-REQUIRES_PYTHON = ">=3.10"
 
 
 def get_ducpy_tags() -> list[str]:
@@ -57,12 +60,27 @@ def compute_sha256(filepath: Path) -> str:
     return hashlib.sha256(filepath.read_bytes()).hexdigest()
 
 
+def requires_python(filepath: Path) -> str | None:
+    parser = BytesParser()
+    if filepath.suffix == ".whl":
+        with ZipFile(filepath) as archive:
+            name = next((name for name in archive.namelist() if name.endswith(".dist-info/METADATA")), None)
+            if name is not None:
+                with archive.open(name) as metadata:
+                    return parser.parse(metadata, headersonly=True).get("Requires-Python")
+    else:
+        with tarfile.open(filepath, "r:gz") as archive:
+            for entry in archive:
+                if entry.isfile() and entry.name.count("/") == 1 and entry.name.endswith("/PKG-INFO"):
+                    with archive.extractfile(entry) as metadata:
+                        return parser.parse(metadata, headersonly=True).get("Requires-Python")
+    return None
+
+
 def build_index(output_dir: Path):
     simple_dir = output_dir / "simple"
     package_dir = simple_dir / PACKAGE_NAME
     package_dir.mkdir(parents=True, exist_ok=True)
-
-    rp_escaped = REQUIRES_PYTHON.replace(">", "&gt;").replace("<", "&lt;")
 
     (simple_dir / "index.html").write_text(
         "<!DOCTYPE html>\n"
@@ -102,10 +120,9 @@ def build_index(output_dir: Path):
                     continue
 
             sha = compute_sha256(dest)
-            links.append(
-                f'<a href="{name}#sha256={sha}" '
-                f'data-requires-python="{rp_escaped}">{name}</a>'
-            )
+            requirement = requires_python(dest)
+            python_attr = f' data-requires-python="{escape(requirement)}"' if requirement else ""
+            links.append(f'<a href="{name}#sha256={sha}"{python_attr}>{name}</a>')
             print(f"  {tag}: {name} ({sha[:12]}...)")
 
     (package_dir / "index.html").write_text(

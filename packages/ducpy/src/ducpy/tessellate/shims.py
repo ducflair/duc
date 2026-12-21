@@ -195,14 +195,13 @@ def scopture_install_fonts(mounted_external_files: dict[str, dict[str, str]]) ->
 
     if font_paths:
         try:
-            from OCP.Font import Font_FA_Regular, Font_FontMgr, Font_SystemFont  # type: ignore
-            from OCP.TCollection import TCollection_AsciiString  # type: ignore
+            from nanocct.Font import Font_FontMgr
 
             manager = Font_FontMgr.GetInstance_s()
             for path in set(font_paths.values()):
-                ascii_path = TCollection_AsciiString(path)
-                system_font = Font_SystemFont(ascii_path)
-                system_font.SetFontPath(Font_FA_Regular, ascii_path)
+                system_font = manager.CheckFont(path)
+                if system_font is None:
+                    continue
                 manager.RegisterFont(system_font, True)
                 try:
                     registered_name = system_font.FontName().ToCString()
@@ -230,20 +229,16 @@ def scopture_install_fonts(mounted_external_files: dict[str, dict[str, str]]) ->
     try:
         from build123d import Compound  # type: ignore
 
-        if getattr(Compound.make_text, "__scopture_font_resolver__", False):
+        if getattr(Compound.resolve_font, "__scopture_font_resolver__", False):
             return
 
-        original_make_text = Compound.make_text
+        original_resolve_font = Compound.resolve_font
 
-        def make_text_with_resolved_font(cls, *args: Any, **kwargs: Any):
-            has_positional_font_path = len(args) >= 4
-            if not has_positional_font_path and not kwargs.get("font_path"):
-                family = kwargs.get("font") or (args[2] if len(args) >= 3 else "Arial")
-                kwargs["font_path"] = builtins.resolve_font(str(family))
-            return original_make_text(*args, **kwargs)
+        def resolve_cad_font(font="Arial", font_path=None, *args: Any, **kwargs: Any):
+            return original_resolve_font(font, font_path or builtins.resolve_font(str(font)), *args, **kwargs)
 
-        make_text_with_resolved_font.__scopture_font_resolver__ = True
-        Compound.make_text = classmethod(make_text_with_resolved_font)
+        resolve_cad_font.__scopture_font_resolver__ = True
+        Compound.resolve_font = staticmethod(resolve_cad_font)
     except Exception:
         return
 
@@ -301,6 +296,7 @@ def scopture_tessellate_to_buffer_json(*objs: Any, **kwargs: Any) -> str:
         tessellate_group,
         to_ocpgroup,
     )
+    from ocp_viewer_core.show import _extract_material_objects
 
     motion = {key: kwargs.pop(key) for key in ("animation", "explode", "tracks") if key in kwargs}
     if "names" not in kwargs and "name" in kwargs:
@@ -309,7 +305,10 @@ def scopture_tessellate_to_buffer_json(*objs: Any, **kwargs: Any) -> str:
     if kwargs.get("default_color") is None:
         kwargs["default_color"] = "#2650fe"
     part_group, instances = to_ocpgroup(*objs, **kwargs)
+    materials = _extract_material_objects(part_group)
     meshed_instances, shapes, _map = tessellate_group(part_group, instances)
+    if materials:
+        shapes["materials"] = materials
 
     return json.dumps(
         numpy_to_buffer_json({"instances": meshed_instances, "shapes": shapes, **motion})
@@ -526,6 +525,14 @@ def scopture_collect_ifc_preview(
         model = ifcopenshell.open(str(output_path))
     if model is None:
         raise RuntimeError("IFC Python script did not produce an ifcopenshell model.")
+
+    # Keep the two OCCT versions apart during IFC geometry conversion on macOS.
+    if sys.platform == "darwin" and "nanocct.Standard" in sys.modules:
+        from .ifc_process import collect_isolated_ifc_preview
+
+        return collect_isolated_ifc_preview(
+            model, globals_dict.get("__scopture_model_motion__", {}), max_preview_bytes
+        )
 
     try:
         import ifcopenshell.geom  # type: ignore
