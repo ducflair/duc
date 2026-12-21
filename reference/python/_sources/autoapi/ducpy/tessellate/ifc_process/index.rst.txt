@@ -1,0 +1,24 @@
+ducpy.tessellate.ifc_process
+============================
+
+.. py:module:: ducpy.tessellate.ifc_process
+
+.. autoapi-nested-parse::
+
+   Render IFC geometry in a process with its own OCCT libraries.
+
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   ducpy.tessellate.ifc_process.collect_isolated_ifc_preview
+
+
+Module Contents
+---------------
+
+.. py:function:: collect_isolated_ifc_preview(model, motion, max_preview_bytes: int) -> str | None
+

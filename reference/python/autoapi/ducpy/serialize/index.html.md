@@ -18,6 +18,7 @@ Serialize DUC data using the Rust native extension (ducpy_native).
 
 | [`_element_to_camel`](#ducpy.serialize._element_to_camel)(wrapper_or_element) → dict                                                   | Convert an element (or ElementWrapper) to the camelCase dict Rust expects.          |
 |-------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
+| [`_normalize_linear_dimensions`](#ducpy.serialize._normalize_linear_dimensions)(element) → None                                                   | Derive standalone line and arrow extents without changing their points.             |
 | [`_convert_external_files`](#ducpy.serialize._convert_external_files)(entries) → Tuple[Optional[Dict[str, Any]], Optional[Dict[str, bytes]]] | Convert DucExternalFile dict (or legacy list) to camelCase dicts for serialization. |
 | [`_convert_dict_entries`](#ducpy.serialize._convert_dict_entries)(entries) → Optional[Dict[str, str]]                                      | Convert a list of DictionaryEntry to a `{key: value}` dict.                         |
 | [`_convert_list`](#ducpy.serialize._convert_list)(items) → Optional[list]                                                          | Convert a list of dataclass instances to camelCase dicts.                           |
@@ -53,6 +54,10 @@ Initialize self.  See help(type(self)) for accurate signature.
 ### ducpy.serialize.\_element_to_camel(wrapper_or_element: Any) → dict
 
 Convert an element (or ElementWrapper) to the camelCase dict Rust expects.
+
+### ducpy.serialize.\_normalize_linear_dimensions(element: dict) → None
+
+Derive standalone line and arrow extents without changing their points.
 
 ### ducpy.serialize.\_convert_external_files(entries: Any | None) → Tuple[Dict[str, Any] | None, Dict[str, bytes] | None]
 

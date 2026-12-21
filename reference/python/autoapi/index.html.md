@@ -33,6 +33,7 @@ This page contains auto-generated API reference documentation <sup>[1](#f1)</sup
   * [ducpy.tessellate](ducpy/tessellate/index.html.md)
     * [ducpy.tessellate._\_main_\_](ducpy/tessellate/__main__/index.html.md)
     * [ducpy.tessellate.cli](ducpy/tessellate/cli/index.html.md)
+    * [ducpy.tessellate.ifc_process](ducpy/tessellate/ifc_process/index.html.md)
     * [ducpy.tessellate.runner](ducpy/tessellate/runner/index.html.md)
     * [ducpy.tessellate.shims](ducpy/tessellate/shims/index.html.md)
   * [ducpy.utils](ducpy/utils/index.html.md)

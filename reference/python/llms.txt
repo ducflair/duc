@@ -18,6 +18,8 @@
 > 
 > ## Installation
 > 
+> ducpy requires Python 3.12 or later.
+> 
 > ```bash
 > pip install ducpy
 > ```
@@ -126,6 +128,7 @@
 - [ducpy.tessellate](autoapi/ducpy/tessellate/index.html.md): CAD and BIM model tessellation subpackage for ducpy.
 - [ducpy.tessellate.&#95;&#92;&#95;main&#95;&#92;&#95;](autoapi/ducpy/tessellate/__main__/index.html.md): Module entry point for python -m ducpy.tessellate.
 - [ducpy.tessellate.cli](autoapi/ducpy/tessellate/cli/index.html.md): CLI entry point for ducpy CAD and BIM tessellation sidecar.
+- [ducpy.tessellate.ifc_process](autoapi/ducpy/tessellate/ifc_process/index.html.md): Render IFC geometry in a process with its own OCCT libraries.
 - [ducpy.tessellate.runner](autoapi/ducpy/tessellate/runner/index.html.md): CAD and BIM model tessellation execution engine for ducpy.
 - [ducpy.tessellate.shims](autoapi/ducpy/tessellate/shims/index.html.md): CAD and BIM tessellation and capture shims for ducpy.
 - [ducpy.utils](autoapi/ducpy/utils/index.html.md): &#42; ducpy.utils.constants

@@ -17,6 +17,7 @@ Submodules
 
    /autoapi/ducpy/tessellate/__main__/index
    /autoapi/ducpy/tessellate/cli/index
+   /autoapi/ducpy/tessellate/ifc_process/index
    /autoapi/ducpy/tessellate/runner/index
    /autoapi/ducpy/tessellate/shims/index
 

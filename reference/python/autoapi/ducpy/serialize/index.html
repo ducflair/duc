@@ -248,6 +248,7 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../tessellate/index.html">ducpy.tessellate</a><input aria-label="Toggle navigation of ducpy.tessellate" class="toctree-checkbox" id="toctree-checkbox-6" name="toctree-checkbox-6" role="switch" type="checkbox"/><label for="toctree-checkbox-6"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../tessellate/__main__/index.html">ducpy.tessellate.__main__</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../tessellate/cli/index.html">ducpy.tessellate.cli</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tessellate/ifc_process/index.html">ducpy.tessellate.ifc_process</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../tessellate/runner/index.html">ducpy.tessellate.runner</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../tessellate/shims/index.html">ducpy.tessellate.shims</a></li>
 </ul>
@@ -345,43 +346,46 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#ducpy.serialize._element_to_camel" title="ducpy.serialize._element_to_camel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_element_to_camel</span></code></a>(wrapper_or_element) → dict</p></td>
 <td><p>Convert an element (or ElementWrapper) to the camelCase dict Rust expects.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#ducpy.serialize._convert_external_files" title="ducpy.serialize._convert_external_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_convert_external_files</span></code></a>(entries) → Tuple[Optional[Dict[str, Any]], Optional[Dict[str, bytes]]]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#ducpy.serialize._normalize_linear_dimensions" title="ducpy.serialize._normalize_linear_dimensions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_normalize_linear_dimensions</span></code></a>(element) → None</p></td>
+<td><p>Derive standalone line and arrow extents without changing their points.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#ducpy.serialize._convert_external_files" title="ducpy.serialize._convert_external_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_convert_external_files</span></code></a>(entries) → Tuple[Optional[Dict[str, Any]], Optional[Dict[str, bytes]]]</p></td>
 <td><p>Convert DucExternalFile dict (or legacy list) to camelCase dicts for serialization.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#ducpy.serialize._convert_dict_entries" title="ducpy.serialize._convert_dict_entries"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_convert_dict_entries</span></code></a>(entries) → Optional[Dict[str, str]]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#ducpy.serialize._convert_dict_entries" title="ducpy.serialize._convert_dict_entries"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_convert_dict_entries</span></code></a>(entries) → Optional[Dict[str, str]]</p></td>
 <td><p>Convert a list of DictionaryEntry to a <code class="docutils literal notranslate"><span class="pre">{key:</span> <span class="pre">value}</span></code> dict.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#ducpy.serialize._convert_list" title="ducpy.serialize._convert_list"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_convert_list</span></code></a>(items) → Optional[list]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#ducpy.serialize._convert_list" title="ducpy.serialize._convert_list"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_convert_list</span></code></a>(items) → Optional[list]</p></td>
 <td><p>Convert a list of dataclass instances to camelCase dicts.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#ducpy.serialize._element_label" title="ducpy.serialize._element_label"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_element_label</span></code></a>(element) → str</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#ducpy.serialize._element_label" title="ducpy.serialize._element_label"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_element_label</span></code></a>(element) → str</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#ducpy.serialize._find_revision" title="ducpy.serialize._find_revision"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_find_revision</span></code></a>(revisions, active_revision_id) → Optional[Dict[str, Any]]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#ducpy.serialize._find_revision" title="ducpy.serialize._find_revision"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_find_revision</span></code></a>(revisions, active_revision_id) → Optional[Dict[str, Any]]</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#ducpy.serialize._write_python_external_files" title="ducpy.serialize._write_python_external_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_write_python_external_files</span></code></a>(project_dir, files_meta, ...) → Dict[str, str]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#ducpy.serialize._write_python_external_files" title="ducpy.serialize._write_python_external_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_write_python_external_files</span></code></a>(project_dir, files_meta, ...) → Dict[str, str]</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#ducpy.serialize._run_python_validation" title="ducpy.serialize._run_python_validation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_run_python_validation</span></code></a>(code, label, timeout_seconds[, ...]) → Optional[str]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#ducpy.serialize._run_python_validation" title="ducpy.serialize._run_python_validation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_run_python_validation</span></code></a>(code, label, timeout_seconds[, ...]) → Optional[str]</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#ducpy.serialize._run_python_validation_in_process" title="ducpy.serialize._run_python_validation_in_process"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_run_python_validation_in_process</span></code></a>(code, label, ...) → Optional[str]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#ducpy.serialize._run_python_validation_in_process" title="ducpy.serialize._run_python_validation_in_process"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_run_python_validation_in_process</span></code></a>(code, label, ...) → Optional[str]</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#ducpy.serialize._write_typst_external_files" title="ducpy.serialize._write_typst_external_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_write_typst_external_files</span></code></a>(project_dir, files_meta, ...) → None</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#ducpy.serialize._write_typst_external_files" title="ducpy.serialize._write_typst_external_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_write_typst_external_files</span></code></a>(project_dir, files_meta, ...) → None</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#ducpy.serialize._format_typst_validation_error" title="ducpy.serialize._format_typst_validation_error"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_format_typst_validation_error</span></code></a>(exc, main_path) → str</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#ducpy.serialize._format_typst_validation_error" title="ducpy.serialize._format_typst_validation_error"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_format_typst_validation_error</span></code></a>(exc, main_path) → str</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#ducpy.serialize._run_typst_validation" title="ducpy.serialize._run_typst_validation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_run_typst_validation</span></code></a>(code, label, timeout_seconds, ...) → Optional[str]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#ducpy.serialize._run_typst_validation" title="ducpy.serialize._run_typst_validation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_run_typst_validation</span></code></a>(code, label, timeout_seconds, ...) → Optional[str]</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#ducpy.serialize._validate_embedded_code" title="ducpy.serialize._validate_embedded_code"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_validate_embedded_code</span></code></a>(elements, files_meta, ...) → None</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#ducpy.serialize._validate_embedded_code" title="ducpy.serialize._validate_embedded_code"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_validate_embedded_code</span></code></a>(elements, files_meta, ...) → None</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#ducpy.serialize.serialize_duc" title="ducpy.serialize.serialize_duc"><code class="xref py py-obj docutils literal notranslate"><span class="pre">serialize_duc</span></code></a>(name[, output_path, thumbnail, ...]) → str</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#ducpy.serialize.serialize_duc" title="ducpy.serialize.serialize_duc"><code class="xref py py-obj docutils literal notranslate"><span class="pre">serialize_duc</span></code></a>(name[, output_path, thumbnail, ...]) → str</p></td>
 <td><p>Serialize elements and document state directly to a <code class="docutils literal notranslate"><span class="pre">.duc</span></code> file path.</p></td>
 </tr>
 </tbody>
@@ -422,6 +426,12 @@
 <dt class="sig sig-object py" id="ducpy.serialize._element_to_camel">
 <span class="sig-prename descclassname"><span class="pre">ducpy.serialize.</span></span><span class="sig-name descname"><span class="pre">_element_to_camel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">wrapper_or_element</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span></span></span><a class="headerlink" href="#ducpy.serialize._element_to_camel" title="Link to this definition">¶</a></dt>
 <dd><p>Convert an element (or ElementWrapper) to the camelCase dict Rust expects.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ducpy.serialize._normalize_linear_dimensions">
+<span class="sig-prename descclassname"><span class="pre">ducpy.serialize.</span></span><span class="sig-name descname"><span class="pre">_normalize_linear_dimensions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">element</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#ducpy.serialize._normalize_linear_dimensions" title="Link to this definition">¶</a></dt>
+<dd><p>Derive standalone line and arrow extents without changing their points.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -624,6 +634,7 @@ DucSerializationValidationError with per-element diagnostics on failure.</p>
 <li><a class="reference internal" href="#ducpy.serialize.DUC_SCHEMA_VERSION"><code class="docutils literal notranslate"><span class="pre">DUC_SCHEMA_VERSION</span></code></a></li>
 <li><a class="reference internal" href="#ducpy.serialize._ELEMENT_CLASS_TO_TYPE"><code class="docutils literal notranslate"><span class="pre">_ELEMENT_CLASS_TO_TYPE</span></code></a></li>
 <li><a class="reference internal" href="#ducpy.serialize._element_to_camel"><code class="docutils literal notranslate"><span class="pre">_element_to_camel()</span></code></a></li>
+<li><a class="reference internal" href="#ducpy.serialize._normalize_linear_dimensions"><code class="docutils literal notranslate"><span class="pre">_normalize_linear_dimensions()</span></code></a></li>
 <li><a class="reference internal" href="#ducpy.serialize._convert_external_files"><code class="docutils literal notranslate"><span class="pre">_convert_external_files()</span></code></a></li>
 <li><a class="reference internal" href="#ducpy.serialize._convert_dict_entries"><code class="docutils literal notranslate"><span class="pre">_convert_dict_entries()</span></code></a></li>
 <li><a class="reference internal" href="#ducpy.serialize._convert_list"><code class="docutils literal notranslate"><span class="pre">_convert_list()</span></code></a></li>
