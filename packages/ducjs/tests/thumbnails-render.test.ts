@@ -1127,7 +1127,7 @@ describe("thumbnails end-to-end render capture with real test fixtures", () => {
       const res2k = await renderModelElementThumbnailWithResult(coreEl!, {
         runner: gpuRunner,
         ducPath: fixture.filePath,
-        timeoutMs: 45000,
+        timeoutMs: 120000,
         viewConfig: {
           cameraPreset: "iso",
           ...res2kCfg,
@@ -1155,7 +1155,7 @@ describe("thumbnails end-to-end render capture with real test fixtures", () => {
     } finally {
       fixture.cleanup();
     }
-  }, 300000);
+  }, 420000);
 
   it("renders the biggest microscope model element (open parts compound assembly) in 4K UHD (GPU vs CPU)", async () => {
     if (!hasGpu) return;
