@@ -479,7 +479,7 @@ ${configJson}
         camera: {
           control: "orbit",
           ortho: cfg.camera.ortho !== false,
-          up: cfg.camera.up || "Z",
+          up: cfg.upAxis || "Z",
           position: cfg.camera.position,
           quaternion: cfg.camera.quaternion,
           target: cfg.camera.target,
@@ -494,6 +494,7 @@ ${configJson}
         clipping: cfg.clipping,
         explode: cfg.explode,
         zebra: cfg.zebra,
+        studio: cfg.studio,
       };
 
       const requestedLongEdge = Math.max(cfg.targetLongEdge || 0, cfg.width || 0, cfg.height || 0, 1200);

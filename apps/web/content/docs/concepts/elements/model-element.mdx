@@ -206,6 +206,7 @@ The `viewerState` field records spatial camera and projection parameters:
 - **Orientation Presets**: Standard view direction indicators (Top, Bottom, Front, Back, Left, Right, Isometric).
 - **Section Clipping**: Active 3D cross-section clipping plane definitions along X, Y, and Z axes.
 - **Material & Analysis Settings**: Surface lighting parameters, metalness, roughness, and zebra line reflection analysis modes.
+- **Studio Mode**: A presentation look with image-based lighting, soft shadows, ambient occlusion and tone mapping. It stores the environment (a preset name or an HDR address), its intensity and rotation, the background, exposure, the shadow and occlusion strength, and the metalness and roughness of parts without a render material.
 
 By storing `viewerState` directly inside the element record, `.duc` preserves an exact 3D spatial viewpoint projection on the 2D canvas, allowing runtimes to render the defined perspective while maintaining complete 3D spatial parameters in the file format.
 

@@ -482,6 +482,54 @@ pub struct Viewer3DZebra {
     pub mapping_mode: String,
 }
 
+/// Presentation rendering: image-based lighting, shadows and ambient occlusion instead of the CAD look.
+/// Fields missing from older payloads take the viewer's defaults.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Viewer3DStudio {
+    pub active: bool,
+    /** Available: "studio" | "none" | a Poly Haven preset name | an HDR URL */
+    pub environment: String,
+    pub env_intensity: f32,
+    /** Degrees around the up axis */
+    pub env_rotation: f32,
+    pub high_res_environment: bool,
+    /** Available: "environment" | "grey" | "darkgrey" | "white" | "gradient" | "gradient-dark" | "transparent" */
+    pub background: String,
+    /** Available: "neutral" | "ACES" | "none" */
+    pub tone_mapping: String,
+    pub exposure: f32,
+    /** Available: "parametric" | "triplanar" */
+    pub texture_mapping: String,
+    pub shadow_intensity: f32,
+    pub shadow_softness: f32,
+    pub ao_intensity: f32,
+    /** Finish of solid parts without a render material of their own */
+    pub metalness: f32,
+    pub roughness: f32,
+}
+
+impl Default for Viewer3DStudio {
+    fn default() -> Self {
+        Self {
+            active: false,
+            environment: "studio".to_string(),
+            env_intensity: 1.0,
+            env_rotation: 0.0,
+            high_res_environment: false,
+            background: "transparent".to_string(),
+            tone_mapping: "neutral".to_string(),
+            exposure: 1.0,
+            texture_mapping: "parametric".to_string(),
+            shadow_intensity: 0.5,
+            shadow_softness: 0.2,
+            ao_intensity: 0.5,
+            metalness: 0.0,
+            roughness: 0.4,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Viewer3DCamera {
@@ -559,6 +607,8 @@ pub struct Viewer3DState {
     pub clipping: Viewer3DClipping,
     pub explode: Viewer3DExplode,
     pub zebra: Viewer3DZebra,
+    #[serde(default)]
+    pub studio: Viewer3DStudio,
 }
 
 // =============== STYLING & CONTENT ===============

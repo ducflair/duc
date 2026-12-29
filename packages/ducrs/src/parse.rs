@@ -1776,7 +1776,22 @@ fn read_model_viewer_state(
     owner_type: &str,
     owner_id: &str,
 ) -> ParseResult<Option<Viewer3DState>> {
-    let select_columns = "
+    // Drawings read before their migration lack the Studio columns (4000004) or its finish (4000005).
+    let studio_columns = if column_exists(conn, "model_viewer_state", "studio_metalness")? {
+        ",
+            studio_active, studio_environment, studio_env_intensity, studio_env_rotation,
+            studio_high_res_environment, studio_background, studio_tone_mapping, studio_exposure,
+            studio_texture_mapping, studio_shadow_intensity, studio_shadow_softness, studio_ao_intensity,
+            studio_metalness, studio_roughness"
+    } else if column_exists(conn, "model_viewer_state", "studio_active")? {
+        ",
+            studio_active, studio_environment, studio_env_intensity, studio_env_rotation,
+            studio_high_res_environment, studio_background, studio_tone_mapping, studio_exposure,
+            studio_texture_mapping, studio_shadow_intensity, studio_shadow_softness, studio_ao_intensity"
+    } else {
+        ""
+    };
+    let select_columns = format!("
             camera_control, camera_ortho, camera_up,
             camera_position_x, camera_position_y, camera_position_z,
             camera_quaternion_x, camera_quaternion_y, camera_quaternion_z, camera_quaternion_w,
@@ -1793,7 +1808,7 @@ fn read_model_viewer_state(
             clip_intersection, clip_show_planes, clip_object_color_caps,
             explode_active, explode_value,
             zebra_active, zebra_stripe_count, zebra_stripe_direction,
-            zebra_color_scheme, zebra_opacity, zebra_mapping_mode";
+            zebra_color_scheme, zebra_opacity, zebra_mapping_mode{studio_columns}");
 
     let result = if column_exists(conn, "model_viewer_state", "owner_type")? {
         let sql = format!(
@@ -1892,6 +1907,28 @@ fn read_viewer3d_state_row(row: &rusqlite::Row) -> rusqlite::Result<Viewer3DStat
             color_scheme: row.get(56)?,
             opacity: row.get(57)?,
             mapping_mode: row.get(58)?,
+        },
+        studio: if row.as_ref().column_count() > 59 {
+            let has_finish = row.as_ref().column_count() > 71;
+            let defaults = Viewer3DStudio::default();
+            Viewer3DStudio {
+                active: row.get::<_, i32>(59)? != 0,
+                environment: row.get(60)?,
+                env_intensity: row.get(61)?,
+                env_rotation: row.get(62)?,
+                high_res_environment: row.get::<_, i32>(63)? != 0,
+                background: row.get(64)?,
+                tone_mapping: row.get(65)?,
+                exposure: row.get(66)?,
+                texture_mapping: row.get(67)?,
+                shadow_intensity: row.get(68)?,
+                shadow_softness: row.get(69)?,
+                ao_intensity: row.get(70)?,
+                metalness: if has_finish { row.get(71)? } else { defaults.metalness },
+                roughness: if has_finish { row.get(72)? } else { defaults.roughness },
+            }
+        } else {
+            Viewer3DStudio::default()
         },
     })
 }

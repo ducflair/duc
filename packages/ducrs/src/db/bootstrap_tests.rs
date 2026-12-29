@@ -30,6 +30,12 @@ const LEGACY_SCHEMA: &str = r#"
     );
     CREATE INDEX idx_elements_scope ON elements(scope);
 
+    CREATE TABLE model_viewer_state (
+        owner_type TEXT NOT NULL,
+        owner_id TEXT NOT NULL,
+        PRIMARY KEY (owner_type, owner_id)
+    ) WITHOUT ROWID;
+
     CREATE TABLE external_files (
         id TEXT PRIMARY KEY,
         active_revision_id TEXT NOT NULL,
@@ -889,4 +895,60 @@ fn migrates_legacy_payloads_losslessly_into_bounded_chunks() {
         ),
         payload
     );
+}
+
+#[test]
+fn studio_migration_matches_a_fresh_schema_and_keeps_viewer_states() {
+    let viewer_state_columns = |conn: &Connection| -> Vec<(String, String, bool, Option<String>)> {
+        conn.prepare("SELECT name, type, \"notnull\", dflt_value FROM pragma_table_info('model_viewer_state')")
+            .expect("prepare column list")
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)))
+            .expect("read columns")
+            .collect::<Result<_, _>>()
+            .expect("collect columns")
+    };
+
+    let fresh = Connection::open_in_memory().expect("open fresh database");
+    bootstrap(&fresh).expect("create current schema");
+
+    let conn = Connection::open_in_memory().expect("open previous database");
+    bootstrap(&conn).expect("create schema");
+    let added: Vec<String> = viewer_state_columns(&conn)
+        .into_iter()
+        .map(|column| column.0)
+        .filter(|name| name.starts_with("studio_"))
+        .collect();
+    assert_eq!(added.len(), 14);
+    for name in &added {
+        conn.execute_batch(&format!("ALTER TABLE model_viewer_state DROP COLUMN {name}"))
+            .expect("return to the previous schema");
+    }
+    conn.execute_batch(
+        "PRAGMA user_version = 4000003;
+         INSERT INTO model_viewer_state (owner_type, owner_id, zebra_active, zebra_stripe_count)
+         VALUES ('issue_anchor', 'issue-1', 1, 7);",
+    )
+    .expect("insert previous viewer state");
+
+    bootstrap(&conn).expect("migrate previous database");
+
+    assert_eq!(viewer_state_columns(&conn), viewer_state_columns(&fresh));
+    let kept: (bool, i64, bool, String, f64) = conn
+        .query_row(
+            "SELECT zebra_active, zebra_stripe_count, studio_active, studio_background, studio_roughness
+             FROM model_viewer_state WHERE owner_id = 'issue-1'",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?)),
+        )
+        .expect("read migrated viewer state");
+    assert_eq!(kept, (true, 7, false, "transparent".to_string(), 0.4));
+    assert_eq!(
+        conn.pragma_query_value::<i64, _>(None, "user_version", |row| row.get(0))
+            .expect("read user_version"),
+        CURRENT_VERSION
+    );
+    let foreign_key_errors: i64 = conn
+        .query_row("SELECT count(*) FROM pragma_foreign_key_check", [], |row| row.get(0))
+        .expect("check foreign keys");
+    assert_eq!(foreign_key_errors, 0);
 }

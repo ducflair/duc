@@ -7,12 +7,16 @@ from __future__ import annotations
 
 import re
 from dataclasses import asdict, is_dataclass
+from functools import lru_cache
 from typing import Any, Dict, List, Optional, Union
 
 _CAMEL_RE1 = re.compile(r"(.)([A-Z][a-z]+)")
 _CAMEL_RE2 = re.compile(r"([a-z0-9])([A-Z])")
 
 
+# A drawing repeats a few hundred field names millions of times. The bound covers
+# custom data, whose keys are not limited to the schema.
+@lru_cache(maxsize=4096)
 def camel_to_snake(name: str) -> str:
     s1 = _CAMEL_RE1.sub(r"\1_\2", name)
     return _CAMEL_RE2.sub(r"\1_\2", s1).lower()
