@@ -16,6 +16,7 @@
 | [`Viewer3DClipPlane`](#ducpy.classes.ElementsClass.Viewer3DClipPlane)        |                                                                                                       |
 | [`Viewer3DMaterial`](#ducpy.classes.ElementsClass.Viewer3DMaterial)         |                                                                                                       |
 | [`Viewer3DZebra`](#ducpy.classes.ElementsClass.Viewer3DZebra)            |                                                                                                       |
+| [`Viewer3DStudio`](#ducpy.classes.ElementsClass.Viewer3DStudio)           | Presentation rendering: image-based lighting, shadows and ambient occlusion instead of the CAD look.  |
 | [`Viewer3DCamera`](#ducpy.classes.ElementsClass.Viewer3DCamera)           |                                                                                                       |
 | [`Viewer3DGridPlanes`](#ducpy.classes.ElementsClass.Viewer3DGridPlanes)       |                                                                                                       |
 | [`Viewer3DGrid`](#ducpy.classes.ElementsClass.Viewer3DGrid)             | Tagged union: {"type": "uniform", "value": bool} or {"type": "perPlane", "value": Viewer3DGridPlanes} |
@@ -156,6 +157,38 @@
 
 #### mapping_mode *: str*
 
+### *class* ducpy.classes.ElementsClass.Viewer3DStudio
+
+Presentation rendering: image-based lighting, shadows and ambient occlusion instead of the CAD look.
+
+#### active *: bool* *= False*
+
+#### environment *: str* *= 'studio'*
+
+#### env_intensity *: float* *= 1.0*
+
+#### env_rotation *: float* *= 0.0*
+
+#### high_res_environment *: bool* *= False*
+
+#### background *: str* *= 'transparent'*
+
+#### tone_mapping *: str* *= 'neutral'*
+
+#### exposure *: float* *= 1.0*
+
+#### texture_mapping *: str* *= 'parametric'*
+
+#### shadow_intensity *: float* *= 0.5*
+
+#### shadow_softness *: float* *= 0.2*
+
+#### ao_intensity *: float* *= 0.5*
+
+#### metalness *: float* *= 0.0*
+
+#### roughness *: float* *= 0.4*
+
 ### *class* ducpy.classes.ElementsClass.Viewer3DCamera
 
 #### control *: str*
@@ -243,6 +276,8 @@ Tagged union: {“type”: “uniform”, “value”: bool} or {“type”: “
 #### explode *: [Viewer3DExplode](#ducpy.classes.ElementsClass.Viewer3DExplode)*
 
 #### zebra *: [Viewer3DZebra](#ducpy.classes.ElementsClass.Viewer3DZebra)*
+
+#### studio *: [Viewer3DStudio](#ducpy.classes.ElementsClass.Viewer3DStudio)*
 
 ### *class* ducpy.classes.ElementsClass.TilingProperties
 

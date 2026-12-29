@@ -25,6 +25,7 @@ Classes
    ducpy.classes.ElementsClass.Viewer3DClipPlane
    ducpy.classes.ElementsClass.Viewer3DMaterial
    ducpy.classes.ElementsClass.Viewer3DZebra
+   ducpy.classes.ElementsClass.Viewer3DStudio
    ducpy.classes.ElementsClass.Viewer3DCamera
    ducpy.classes.ElementsClass.Viewer3DGridPlanes
    ducpy.classes.ElementsClass.Viewer3DGrid
@@ -227,6 +228,95 @@ Module Contents
       :type:  str
 
 
+.. py:class:: Viewer3DStudio
+
+   Presentation rendering: image-based lighting, shadows and ambient occlusion instead of the CAD look.
+
+
+   .. py:attribute:: active
+      :type:  bool
+      :value: False
+
+
+
+   .. py:attribute:: environment
+      :type:  str
+      :value: 'studio'
+
+
+
+   .. py:attribute:: env_intensity
+      :type:  float
+      :value: 1.0
+
+
+
+   .. py:attribute:: env_rotation
+      :type:  float
+      :value: 0.0
+
+
+
+   .. py:attribute:: high_res_environment
+      :type:  bool
+      :value: False
+
+
+
+   .. py:attribute:: background
+      :type:  str
+      :value: 'transparent'
+
+
+
+   .. py:attribute:: tone_mapping
+      :type:  str
+      :value: 'neutral'
+
+
+
+   .. py:attribute:: exposure
+      :type:  float
+      :value: 1.0
+
+
+
+   .. py:attribute:: texture_mapping
+      :type:  str
+      :value: 'parametric'
+
+
+
+   .. py:attribute:: shadow_intensity
+      :type:  float
+      :value: 0.5
+
+
+
+   .. py:attribute:: shadow_softness
+      :type:  float
+      :value: 0.2
+
+
+
+   .. py:attribute:: ao_intensity
+      :type:  float
+      :value: 0.5
+
+
+
+   .. py:attribute:: metalness
+      :type:  float
+      :value: 0.0
+
+
+
+   .. py:attribute:: roughness
+      :type:  float
+      :value: 0.4
+
+
+
 .. py:class:: Viewer3DCamera
 
    .. py:attribute:: control
@@ -386,6 +476,10 @@ Module Contents
 
    .. py:attribute:: zebra
       :type:  Viewer3DZebra
+
+
+   .. py:attribute:: studio
+      :type:  Viewer3DStudio
 
 
 .. py:class:: TilingProperties
