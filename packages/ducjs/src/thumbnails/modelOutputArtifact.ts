@@ -1,3 +1,4 @@
+import { isStudioEnvironmentFileId } from '../utils/studioEnvironment';
 import crypto from 'node:crypto';
 import type { DucExternalFiles, ExternalFilesData, DucModelElement, ExternalFileId } from '../types';
 
@@ -17,7 +18,7 @@ export const readPersistedModelArtifact = (element: DucModelElement, files?: Duc
   const output = (element.customData as any)?.modelOutput;
   if (output?.version !== 1 || output.status !== 'fresh' || typeof output.fileId !== 'string') return null;
   if (output.sourceFingerprint !== hash(JSON.stringify({ code: element.code || '', modules: [] }))) return null;
-  const inputs = (element.fileIds || []).filter(id => !id.startsWith('model_output_') && !id.startsWith('model_preview_') && !id.startsWith('dwg_dxf_cache_') && !(element.modelType?.toLowerCase() === 'python' && id.startsWith('model_python_')));
+  const inputs = (element.fileIds || []).filter(id => !isStudioEnvironmentFileId(id) && !id.startsWith('model_output_') && !id.startsWith('model_preview_') && !id.startsWith('dwg_dxf_cache_') && !(element.modelType?.toLowerCase() === 'python' && id.startsWith('model_python_')));
   const fingerprints = Object.keys(output.inputFingerprints || {});
   if (inputs.length !== fingerprints.length || inputs.some(id => !fingerprints.includes(id))) return null;
   for (const [id, expected] of Object.entries(output.inputFingerprints || {})) {

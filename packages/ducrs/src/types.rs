@@ -488,7 +488,7 @@ pub struct Viewer3DZebra {
 #[serde(rename_all = "camelCase", default)]
 pub struct Viewer3DStudio {
     pub active: bool,
-    /** Available: "studio" | "none" | a Poly Haven preset name | an HDR URL */
+    /** Available: "studio" | "none" | a Poly Haven preset name | the id of an HDR file in `file_ids` that starts with "studio_environment_" */
     pub environment: String,
     pub env_intensity: f32,
     /** Degrees around the up axis */

@@ -7,6 +7,7 @@ import { getModelThumbnailBoundsUpdate } from "./bounds";
 import { parseModelArtifactPayload, readPersistedModelArtifact } from "./modelOutputArtifact";
 import { drawModelGeometry, loadModelRaster } from "./modelRaster";
 import { encodePng, fillBehind, type Pixels } from "./pixels";
+import { readStudioEnvironmentFile } from "../utils/studioEnvironment";
 import { loadStudioEnvironment } from "./studioEnvironment";
 import { tessellateModelElement } from "./tessellator";
 import type {
@@ -61,7 +62,8 @@ export async function renderModelViewThumbnail(
   if (!input.shapes) throw new Error("A model thumbnail needs 3D shapes");
 
   const started = Date.now();
-  const [module, environment] = await Promise.all([loadModelRaster(), loadStudioEnvironment(input.viewConfig, input.viewerState)]);
+  const [module, environment] = await Promise.all([loadModelRaster(), loadStudioEnvironment(input.viewConfig, input.viewerState,
+    (fileId) => readStudioEnvironmentFile(fileId, options.files, options.filesData))]);
   const geometry = input.shapes instanceof Uint8Array ? input.shapes : new TextEncoder().encode(JSON.stringify(input.shapes));
   const image = await drawModelGeometry(module, geometry, input.viewConfig, input.viewerState, { environment });
   if (image.background !== "transparent") fillBehind(image, image.background);

@@ -1,3 +1,4 @@
+import { isStudioEnvironmentFileId } from "../utils/studioEnvironment";
 import crypto from "crypto";
 import fs from "fs";
 import os from "os";
@@ -175,7 +176,7 @@ export class ModelElementCacheManager {
 export const createModelElementCacheInput = (element: DucModelElement, files?: DucExternalFiles): ModelCacheKeyInput => {
   const modelType = (element.modelType || "python").toLowerCase();
   const kind: ModelCacheKind = modelType === "ifc" ? "ifc-json" : modelType === "dxf" || modelType === "dwg" ? "python-dxf" : "parametric-json";
-  const inputs = (element.fileIds || []).filter(id => !id.startsWith("model_output_") && !id.startsWith("model_preview_") && !id.startsWith("dwg_dxf_cache_") && !(modelType === "python" && id.startsWith("model_python_")))
+  const inputs = (element.fileIds || []).filter(id => !isStudioEnvironmentFileId(id) && !id.startsWith("model_output_") && !id.startsWith("model_preview_") && !id.startsWith("dwg_dxf_cache_") && !(modelType === "python" && id.startsWith("model_python_")))
     .sort().map(id => [id, files?.[id]?.activeRevisionId || ""]);
   return { kind, sourceFileId: `model:${element.id}`, sourceRevisionId: sha256Hex(JSON.stringify(inputs)), variant: `v2:${modelType}:${kind}:${sha256Hex(element.code || "")}` };
 };

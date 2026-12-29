@@ -15,6 +15,8 @@ export { DucOpfsDocument, ensureWasm, getWasmBinary } from "./wasm";
 
 export { readModelMotion, configureModelMotion, applyModelExplode } from "./utils/modelMotion";
 export { DEFAULT_VIEWER_STUDIO, resolveViewerStudio } from "./utils/viewerStudio";
-export { applyViewerStudioSettings, enterViewerStudio, isViewerStudioOn, leaveViewerStudio, readViewerStudio } from "./utils/viewerStudioMode";
+export { applyViewerStudioSettings, enterViewerStudio, isViewerStudioOn, leaveViewerStudio, readViewerStudio, setViewerStudioFiles } from "./utils/viewerStudioMode";
+export type { StudioFileReader } from "./utils/viewerStudioMode";
+export * from "./utils/studioEnvironment";
 export { withBatchedViewerUpdates } from "./utils/viewerUpdateBatch";
 export { CompactComponentRegistry, installCompactComponentRegistry } from "./utils/compactComponentRegistry";

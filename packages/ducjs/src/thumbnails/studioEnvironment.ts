@@ -1,43 +1,64 @@
 import type { Viewer3DState } from "../types/elements";
+import {
+  MAX_STUDIO_ENVIRONMENT_BYTES,
+  findStudioEnvironmentProblem,
+  isStudioEnvironmentFileId,
+  isStudioEnvironmentPreset,
+} from "../utils/studioEnvironment";
 import { resolveModelViewConfig } from "./cameraPresets";
 import type { ModelViewConfig } from "./types";
 
-/** The 3D viewer's environments, under the names Poly Haven gives them. */
-const POLY_HAVEN = new Set([
-  "studio_small_08",
-  "studio_small_03",
-  "white_studio_05",
-  "white_studio_03",
-  "photo_studio_01",
-  "studio_small_09",
-  "cyclorama_hard_light",
-  "canary_wharf",
-  "kiara_1_dawn",
-  "empty_warehouse_01",
-  "san_giuseppe_bridge",
-]);
 const TIMEOUT_MS = 30_000;
 
-const panoramaUrl = (environment: string, highRes: boolean) => {
+type ReadFile = (fileId: string) => Uint8Array | undefined | null | Promise<Uint8Array | undefined | null>;
+
+const downloadPreset = async (name: string, highRes: boolean): Promise<Uint8Array> => {
   const size = highRes ? "4k" : "2k";
-  if (POLY_HAVEN.has(environment)) return `https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/${size}/${environment}_${size}.hdr`;
-  return environment.startsWith("https://") ? environment : null;
+  const response = await fetch(`https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/${size}/${name}_${size}.hdr`, {
+    redirect: "error",
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
+    length += chunk.byteLength;
+    if (length > MAX_STUDIO_ENVIRONMENT_BYTES) throw new Error("the download is too large");
+    chunks.push(chunk);
+  }
+  const bytes = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
 };
 
 /**
- * Downloads the panorama that lights a view in Studio mode. Undefined when the view needs none or it
- * cannot be reached, which leaves the built-in studio, as in the 3D viewer.
+ * The panorama that lights a view in Studio mode: a preset downloaded by name, or a file of the
+ * drawing read with `readFile`. Undefined when the view needs none or it cannot be used, which
+ * leaves the built-in studio, as in the 3D viewer.
  */
-export const loadStudioEnvironment = async (viewConfig?: ModelViewConfig, viewerState?: Viewer3DState | null): Promise<Uint8Array | undefined> => {
+export const loadStudioEnvironment = async (
+  viewConfig?: ModelViewConfig,
+  viewerState?: Viewer3DState | null,
+  readFile?: ReadFile,
+): Promise<Uint8Array | undefined> => {
   const { studio } = resolveModelViewConfig(viewConfig, viewerState);
-  const url = studio.active ? panoramaUrl(studio.environment, studio.highResEnvironment) : null;
-  if (!url) return undefined;
+  if (!studio.active) return undefined;
+  const { environment } = studio;
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return new Uint8Array(await response.arrayBuffer());
+    let bytes: Uint8Array | undefined | null;
+    if (isStudioEnvironmentPreset(environment)) bytes = await downloadPreset(environment, studio.highResEnvironment);
+    else if (isStudioEnvironmentFileId(environment)) bytes = await readFile?.(environment);
+    else return undefined;
+    if (!bytes) throw new Error("the file is missing");
+    const problem = findStudioEnvironmentProblem(bytes);
+    if (problem) throw new Error(`invalid ${problem}`);
+    return bytes;
   } catch (error) {
-    console.error(`Studio environment ${studio.environment} is unavailable:`, error);
+    console.error(`Studio environment ${environment} is unavailable:`, error);
     return undefined;
   }
 };

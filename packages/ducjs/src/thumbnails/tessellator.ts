@@ -1,3 +1,4 @@
+import { isStudioEnvironmentFileId } from "../utils/studioEnvironment";
 import { spawn } from "child_process";
 import fs from "fs";
 import os from "os";
@@ -362,7 +363,7 @@ export async function tessellateModelElement(
     const externalFilesList: Array<{ id: string; localPath: string; name: string }> = [];
 
     if (element.fileIds && options.files && options.filesData) {
-      for (const fid of element.fileIds.filter(id => !id.startsWith("model_output_") && !id.startsWith("model_preview_") && !id.startsWith("dwg_dxf_cache_") && !(modelType === "python" && id.startsWith("model_python_")))) {
+      for (const fid of element.fileIds.filter(id => !isStudioEnvironmentFileId(id) && !id.startsWith("model_output_") && !id.startsWith("model_preview_") && !id.startsWith("dwg_dxf_cache_") && !(modelType === "python" && id.startsWith("model_python_")))) {
         const fileEntry: DucExternalFile | undefined = options.files[fid];
         const revId = fileEntry?.activeRevisionId;
         if (revId && options.filesData[revId]) {

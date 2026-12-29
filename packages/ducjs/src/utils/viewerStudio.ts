@@ -1,4 +1,5 @@
 import type { Viewer3DStudio } from "../types/elements";
+import { isStudioEnvironment } from "./studioEnvironment";
 
 export const DEFAULT_VIEWER_STUDIO: Viewer3DStudio = {
   active: false,
@@ -17,13 +18,14 @@ export const DEFAULT_VIEWER_STUDIO: Viewer3DStudio = {
   roughness: 0.4,
 };
 
-/** Completes partial or missing Studio settings, dropping values of the wrong type. */
+/** Completes partial or missing Studio settings, dropping values of the wrong type and environments that may not be loaded. */
 export const resolveViewerStudio = (...layers: unknown[]): Viewer3DStudio => {
   const resolved: Record<string, unknown> = { ...DEFAULT_VIEWER_STUDIO };
   for (const layer of layers) {
     if (!layer || typeof layer !== "object") continue;
     for (const [key, fallback] of Object.entries(DEFAULT_VIEWER_STUDIO)) {
       const value = (layer as Record<string, unknown>)[key];
+      if (key === "environment" && !isStudioEnvironment(value)) continue;
       if (typeof value === typeof fallback && (typeof value !== "number" || Number.isFinite(value))) resolved[key] = value;
     }
   }
