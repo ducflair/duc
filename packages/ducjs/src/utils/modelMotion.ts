@@ -7,7 +7,8 @@ type Track = {
 type Motion = { animation: Track[]; explode: Track[]; ifc: boolean };
 type Viewer = {
   state?: { get(key: any): unknown };
-  rendered?: { nestedGroup?: { groups?: Record<string, unknown> } };
+  rendered?: { nestedGroup?: { groups?: Record<string, any> } };
+  animation?: any;
   hasAnimation?(): boolean;
   backupAnimation?(): void;
   restoreAnimation?(): void;
@@ -155,6 +156,17 @@ export function readModelMotion(payload: any): Motion {
     ifc,
   };
 }
+/**
+ * three.js reads ":", "." and brackets in a track name as path syntax, so tracks for
+ * parts such as "leg:1" never find their object. Object ids are always safe to bind.
+ */
+function bindTracksById(viewer: Viewer) {
+  const animation = viewer.animation;
+  if (!animation) return;
+  animation._prepareSelector = (selector: string) =>
+    viewer.rendered?.nestedGroup?.groups?.[selector]?.uuid ??
+    selector.replaceAll("/", animation.delim);
+}
 function applyTracks(viewer: Viewer, list: Track[], explosion: boolean) {
   let duration = 0;
   const groups = viewer.rendered?.nestedGroup?.groups;
@@ -189,6 +201,7 @@ export function configureModelMotion(viewer: Viewer, payload: unknown) {
   const motion = readModelMotion(payload);
   if (motions.has(viewer) || motion.animation.length) viewer.clearAnimation?.();
   motions.set(viewer, motion);
+  bindTracksById(viewer);
   if (motion.animation.length) applyTracks(viewer, motion.animation, false);
 }
 export function applyModelExplode(
@@ -206,6 +219,7 @@ export function applyModelExplode(
     return;
   }
   if (!activeExplosions.has(viewer)) {
+    bindTracksById(viewer);
     if (viewer.hasAnimation?.()) viewer.backupAnimation?.();
     if (config?.explode.length) {
       viewer.clearAnimation?.();

@@ -140,6 +140,7 @@ export function transformToRust(data: any): any {
 }
 
 import { FREEDRAW_EASINGS } from "./utils/constants";
+import { resolveViewerStudio } from "./utils/viewerStudio";
 
 const STACK_ELEMENT_TYPES = new Set(["frame", "plot"]);
 const LINEAR_ELEMENT_TYPES = new Set(["line", "arrow", "freedraw"]);
@@ -386,6 +387,7 @@ function normalizeViewer3DStateForRust(vs: any): any {
       opacity: n(zeb.opacity, 1),
       mappingMode: s(zeb.mappingMode, "reflection"),
     },
+    studio: resolveViewerStudio(vs.studio),
   };
 }
 

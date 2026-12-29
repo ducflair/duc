@@ -1,7 +1,7 @@
 -- "DUC_" in ASCII
 -- Apply in order: duc.sql → version_control.sql → search.sql
 PRAGMA application_id = 1146569567;
-PRAGMA user_version = 4000003;
+PRAGMA user_version = 4000005;
 PRAGMA journal_mode = WAL;
 PRAGMA foreign_keys = ON;
 PRAGMA synchronous = NORMAL;
@@ -947,6 +947,21 @@ CREATE TABLE model_viewer_state (
     zebra_color_scheme         TEXT    NOT NULL DEFAULT 'blackwhite', -- 'blackwhite' | 'colorful' | 'grayscale'
     zebra_opacity              REAL    NOT NULL DEFAULT 1.0,
     zebra_mapping_mode         TEXT    NOT NULL DEFAULT 'reflection', -- 'reflection' | 'normal'
+    -- Viewer3DStudio (presentation rendering)
+    studio_active              INTEGER NOT NULL DEFAULT 0,
+    studio_environment         TEXT    NOT NULL DEFAULT 'studio',      -- 'studio' | 'none' | Poly Haven preset name | HDR URL
+    studio_env_intensity       REAL    NOT NULL DEFAULT 1.0,
+    studio_env_rotation        REAL    NOT NULL DEFAULT 0.0,           -- degrees
+    studio_high_res_environment INTEGER NOT NULL DEFAULT 0,
+    studio_background          TEXT    NOT NULL DEFAULT 'transparent', -- 'environment' | 'grey' | 'darkgrey' | 'white' | 'gradient' | 'gradient-dark' | 'transparent'
+    studio_tone_mapping        TEXT    NOT NULL DEFAULT 'neutral',     -- 'neutral' | 'ACES' | 'none'
+    studio_exposure            REAL    NOT NULL DEFAULT 1.0,
+    studio_texture_mapping     TEXT    NOT NULL DEFAULT 'parametric',  -- 'parametric' | 'triplanar'
+    studio_shadow_intensity    REAL    NOT NULL DEFAULT 0.5,
+    studio_shadow_softness     REAL    NOT NULL DEFAULT 0.2,
+    studio_ao_intensity        REAL    NOT NULL DEFAULT 0.5,
+    studio_metalness           REAL    NOT NULL DEFAULT 0.0,
+    studio_roughness           REAL    NOT NULL DEFAULT 0.4,
     PRIMARY KEY (owner_type, owner_id)
 ) WITHOUT ROWID;
 

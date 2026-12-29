@@ -1297,6 +1297,7 @@ fn write_model_viewer_state(
     let clip = &vs.clipping;
     let expl = &vs.explode;
     let zeb = &vs.zebra;
+    let studio = &vs.studio;
 
     let (grid_uniform, grid_xy, grid_xz, grid_yz) = match &disp.grid {
         Viewer3DGrid::Uniform(v) => (Some(*v as i32), 0i32, 0i32, 0i32),
@@ -1322,7 +1323,11 @@ fn write_model_viewer_state(
             clip_intersection, clip_show_planes, clip_object_color_caps,
             explode_active, explode_value,
             zebra_active, zebra_stripe_count, zebra_stripe_direction,
-            zebra_color_scheme, zebra_opacity, zebra_mapping_mode
+            zebra_color_scheme, zebra_opacity, zebra_mapping_mode,
+            studio_active, studio_environment, studio_env_intensity, studio_env_rotation,
+            studio_high_res_environment, studio_background, studio_tone_mapping, studio_exposure,
+            studio_texture_mapping, studio_shadow_intensity, studio_shadow_softness, studio_ao_intensity,
+            studio_metalness, studio_roughness
         ) VALUES (
             ?, ?,
             ?, ?, ?,
@@ -1341,7 +1346,11 @@ fn write_model_viewer_state(
             ?, ?, ?,
             ?, ?,
             ?, ?, ?,
-            ?, ?, ?
+            ?, ?, ?,
+            ?, ?, ?, ?,
+            ?, ?, ?, ?,
+            ?, ?, ?, ?,
+            ?, ?
         )",
         params![
             owner_type,
@@ -1405,6 +1414,20 @@ fn write_model_viewer_state(
             zeb.color_scheme,
             zeb.opacity,
             zeb.mapping_mode,
+            studio.active as i32,
+            studio.environment,
+            studio.env_intensity,
+            studio.env_rotation,
+            studio.high_res_environment as i32,
+            studio.background,
+            studio.tone_mapping,
+            studio.exposure,
+            studio.texture_mapping,
+            studio.shadow_intensity,
+            studio.shadow_softness,
+            studio.ao_intensity,
+            studio.metalness,
+            studio.roughness,
         ],
     )?;
     Ok(())

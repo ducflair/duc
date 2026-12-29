@@ -1,10 +1,12 @@
 import { configureModelMotion } from "../../utils/modelMotion";
+import { deferFrames } from "./deferredFrames";
 import { installCompactComponentRegistry } from "../../utils/compactComponentRegistry";
 import { mapViewerStateToOptions } from "./mapViewerStateToOptions";
 import { applyParametricViewerState } from "./parametricViewerState";
 import { sanitizeParametricShapes } from "./parametricShapes";
 import { captureCanvasThumbnail, type SceneThumbnailCaptureResult } from "./thumbnail-capture";
 import { prepareSceneForThumbnailCapture } from "./thumbnail-visibility";
+import { includeStudioShadow, prepareStudioCapture } from "./studio-capture";
 import {
   fitThreeCadViewerCameraToBounds,
   fitThreeCadViewerCameraToVisibleScene,
@@ -149,6 +151,7 @@ export const renderOffscreenModelThumbnail = async ({
     installCompactComponentRegistry(viewer);
     // Thumbnail dimensions are output pixels, independent of the screen's DPI.
     viewer.renderer.setPixelRatio(1);
+    const resumeFrames = deferFrames(viewer.renderer);
     viewer.render(
       sanitizeParametricShapes(shapes) as Shapes,
       mappedOptions.renderOptions as RenderOptions,
@@ -172,6 +175,12 @@ export const renderOffscreenModelThumbnail = async ({
       return null;
     }
 
+    const studioViewer = viewer;
+    const showStudio = viewerState?.studio?.active
+      ? await prepareStudioCapture(studioViewer, viewerState.studio, resumeFrames)
+      : null;
+    if (signal?.aborted) return null;
+
     const restoreScene = prepareSceneForThumbnailCapture({
       scene,
       rendererMode: "parametric",
@@ -192,9 +201,12 @@ export const renderOffscreenModelThumbnail = async ({
         fitThreeCadViewerCameraToVisibleScene(
           viewer,
           renderWidth > 0 && renderHeight > 0 ? renderWidth / renderHeight : undefined,
+          showStudio ? (bounds) => includeStudioShadow(studioViewer, bounds) : undefined,
         ) || fitThreeCadViewerCameraToBounds(viewer);
       }
 
+      resumeFrames();
+      await showStudio?.();
       viewer.update(true);
       await waitForPaint(3, signal);
       if (signal?.aborted) return null;

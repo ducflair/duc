@@ -5,8 +5,10 @@ import type {
   Viewer3DExplode,
   Viewer3DMaterial,
   Viewer3DState,
+  Viewer3DStudio,
   Viewer3DZebra,
 } from "../types/elements";
+import { resolveViewerStudio } from "../utils/viewerStudio";
 import { resolveThumbnailBackground } from "./bounds";
 import type { CameraPreset, ModelViewConfig } from "./types";
 
@@ -22,12 +24,15 @@ export interface ResolvedCameraTransform {
 
 export interface ResolvedModelViewConfig {
   camera: ResolvedCameraTransform;
+  /** The axis the model stands on. A camera's own `up` differs from it when looking straight down. */
+  upAxis: Viewer3DCamera["up"];
   hasExplicitCamera?: boolean;
   display: Viewer3DDisplay;
   material: Viewer3DMaterial;
   clipping: Viewer3DClipping;
   explode: Viewer3DExplode;
   zebra: Viewer3DZebra;
+  studio: Viewer3DStudio;
   background: string;
   width: number;
   height: number;
@@ -269,6 +274,7 @@ export function resolveModelViewConfig(
 
   return {
     camera: baseCamera,
+    upAxis: !preset && viewerState?.camera?.up === "Y" ? "Y" : "Z",
     hasExplicitCamera,
     display: {
       ...DEFAULT_DISPLAY,
@@ -295,6 +301,7 @@ export function resolveModelViewConfig(
       ...(viewerState?.zebra ?? {}),
       ...(viewConfig?.zebra ?? {}),
     },
+    studio: resolveViewerStudio(viewerState?.studio, viewConfig?.studio),
     background: resolveThumbnailBackground(viewConfig?.background),
     width: Math.max(1, Math.round(viewConfig?.width ?? 1024)),
     height: Math.max(1, Math.round(viewConfig?.height ?? 768)),

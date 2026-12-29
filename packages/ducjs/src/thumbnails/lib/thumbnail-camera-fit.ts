@@ -61,16 +61,21 @@ const collectVisibleShapeBounds = (viewer: ThreeViewer): THREE.Box3 | null => {
   const tempBox = new THREE.Box3();
   let hasBounds = false;
 
-  rootGroup.traverse((object: THREE.Object3D) => {
+  // Section caps are planes larger than the model, so an excluded group takes its children with it.
+  const visit = (object: THREE.Object3D): void => {
     if (!object.visible || isExcludedFromBounds(object)) return;
-    if (!(object as { geometry?: unknown }).geometry) return;
 
-    tempBox.setFromObject(object);
-    if (tempBox.isEmpty()) return;
-
-    bounds.union(tempBox);
-    hasBounds = true;
-  });
+    const geometry = (object as THREE.Mesh).geometry;
+    if (geometry) {
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
+      if (geometry.boundingBox && !geometry.boundingBox.isEmpty()) {
+        bounds.union(tempBox.copy(geometry.boundingBox).applyMatrix4(object.matrixWorld));
+        hasBounds = true;
+      }
+    }
+    object.children.forEach(visit);
+  };
+  visit(rootGroup);
 
   return hasBounds && !bounds.isEmpty() ? bounds : null;
 };
@@ -258,10 +263,8 @@ const fitCameraToBounds = (
     cameraManager.target.copy(target);
 
     if ((currentCamera as THREE.OrthographicCamera).isOrthographicCamera) {
-      const aspect = canvasAspect ?? (currentCamera as THREE.OrthographicCamera).right - (currentCamera as THREE.OrthographicCamera).left > 0
-        ? ((currentCamera as THREE.OrthographicCamera).right - (currentCamera as THREE.OrthographicCamera).left) /
-          ((currentCamera as THREE.OrthographicCamera).top - (currentCamera as THREE.OrthographicCamera).bottom)
-        : 16 / 9;
+      const { left, right, top, bottom } = currentCamera as THREE.OrthographicCamera;
+      const aspect = canvasAspect ?? (right - left > 0 ? (right - left) / (top - bottom) : 16 / 9);
       fitOrthographicCameraToBounds(
         currentCamera as THREE.OrthographicCamera,
         bounds,
@@ -332,10 +335,12 @@ export const fitThreeCadViewerCameraToBounds = (viewer: ThreeViewer): boolean =>
 export const fitThreeCadViewerCameraToVisibleScene = (
   viewer: ThreeViewer,
   canvasAspect?: number,
+  extendBounds?: (bounds: THREE.Box3) => void,
 ): boolean => {
   try {
     const bounds = collectVisibleShapeBounds(viewer);
     if (!bounds) return false;
+    extendBounds?.(bounds);
     return fitCameraToBounds(viewer, bounds, 1.08, canvasAspect);
   } catch {
     return false;

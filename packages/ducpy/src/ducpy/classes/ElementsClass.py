@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, List, Optional, Union
 
 from ducpy.enums import (BEZIER_MIRRORING, BLENDING, BOOLEAN_OPERATION,
@@ -65,6 +65,25 @@ class Viewer3DZebra:
     mapping_mode: str
 
 @dataclass
+class Viewer3DStudio:
+    """Presentation rendering: image-based lighting, shadows and ambient occlusion instead of the CAD look."""
+    active: bool = False
+    environment: str = "studio"
+    env_intensity: float = 1.0
+    env_rotation: float = 0.0
+    high_res_environment: bool = False
+    background: str = "transparent"
+    tone_mapping: str = "neutral"
+    exposure: float = 1.0
+    texture_mapping: str = "parametric"
+    shadow_intensity: float = 0.5
+    shadow_softness: float = 0.2
+    ao_intensity: float = 0.5
+    # Finish of solid parts without a render material of their own
+    metalness: float = 0.0
+    roughness: float = 0.4
+
+@dataclass
 class Viewer3DCamera:
     control: str
     ortho: bool
@@ -121,6 +140,7 @@ class Viewer3DState:
     clipping: Viewer3DClipping
     explode: Viewer3DExplode
     zebra: Viewer3DZebra
+    studio: Viewer3DStudio = field(default_factory=Viewer3DStudio)
 
 
 # =============== STYLING & CONTENT ===============

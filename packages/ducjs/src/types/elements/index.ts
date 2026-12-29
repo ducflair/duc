@@ -1249,6 +1249,30 @@ export type Viewer3DZebra = {
   mappingMode: string;
 };
 
+/** Presentation rendering: image-based lighting, shadows and ambient occlusion instead of the CAD look. */
+export type Viewer3DStudio = {
+  active: boolean;
+  /** Available: "studio" | "none" | a Poly Haven preset name | an HDR URL */
+  environment: string;
+  envIntensity: number;
+  /** Degrees around the up axis */
+  envRotation: number;
+  highResEnvironment: boolean;
+  /** Available: "environment" | "grey" | "darkgrey" | "white" | "gradient" | "gradient-dark" | "transparent" */
+  background: string;
+  /** Available: "neutral" | "ACES" | "none" */
+  toneMapping: string;
+  exposure: number;
+  /** Available: "parametric" | "triplanar" */
+  textureMapping: string;
+  shadowIntensity: number;
+  shadowSoftness: number;
+  aoIntensity: number;
+  /** Finish of solid parts without a render material of their own */
+  metalness: number;
+  roughness: number;
+};
+
 export type Viewer3DCamera = {
   /** Available: "orbit" | "trackball" */
   control: string;
@@ -1309,6 +1333,8 @@ export type Viewer3DState = {
   clipping: Viewer3DClipping;
   explode: Viewer3DExplode;
   zebra: Viewer3DZebra;
+  /** Absent on states saved before Studio mode existed. */
+  studio?: Viewer3DStudio;
 };
 
 /**

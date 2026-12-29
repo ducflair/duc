@@ -1,4 +1,5 @@
 import { expect, mock, test } from "bun:test";
+import * as THREE from "three";
 import {
   applyModelExplode,
   configureModelMotion,
@@ -85,4 +86,32 @@ test("authored explosion directions preserve their signed offsets and distances"
       [0, -24, 0],
     ],
   );
+});
+
+test("exploding moves parts whose names contain track syntax", () => {
+  const root = new THREE.Group();
+  const groups = Object.fromEntries(["/model/leg:1", "/model/plate.2 [a]"].map((path) => {
+    const part = new THREE.Group();
+    part.name = path.replaceAll("/", "|");
+    root.add(part);
+    return [path, part];
+  }));
+  const tracks: THREE.KeyframeTrack[] = [];
+  const animation: any = { delim: "|" };
+  let mixer: THREE.AnimationMixer;
+  const viewer = {
+    animation,
+    rendered: { nestedGroup: { groups } },
+    explode: () => {
+      for (const path in groups) {
+        tracks.push(new THREE.VectorKeyframeTrack(`${animation._prepareSelector(path)}.position`, [0, 2], [0, 0, 0, 3, 0, 0]));
+      }
+      mixer = new THREE.AnimationMixer(root);
+      mixer.clipAction(new THREE.AnimationClip("track", 2, tracks)).play();
+    },
+    setRelativeTime: (fraction: number) => mixer.setTime(fraction),
+  };
+  configureModelMotion(viewer, {});
+  applyModelExplode(viewer, true, 3);
+  for (const part of Object.values(groups)) expect(part.position.x).toBeCloseTo(1.5);
 });

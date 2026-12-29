@@ -1083,6 +1083,22 @@ fn sample_viewer_state_per_plane() -> Viewer3DState {
             opacity: 0.55,
             mapping_mode: "reflection".to_string(),
         },
+        studio: Viewer3DStudio {
+            active: true,
+            environment: "white_studio_03".to_string(),
+            env_intensity: 1.5,
+            env_rotation: 45.0,
+            high_res_environment: true,
+            background: "gradient-dark".to_string(),
+            tone_mapping: "ACES".to_string(),
+            exposure: 1.25,
+            texture_mapping: "triplanar".to_string(),
+            shadow_intensity: 0.75,
+            shadow_softness: 0.5,
+            ao_intensity: 0.25,
+            metalness: 0.75,
+            roughness: 0.125,
+        },
     }
 }
 
@@ -1149,5 +1165,6 @@ fn sample_viewer_state_uniform() -> Viewer3DState {
             opacity: 0.25,
             mapping_mode: "normal".to_string(),
         },
+        studio: Viewer3DStudio::default(),
     }
 }

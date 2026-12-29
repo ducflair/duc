@@ -6,6 +6,7 @@ import type {
   Viewer3DExplode,
   Viewer3DMaterial,
   Viewer3DState,
+  Viewer3DStudio,
   Viewer3DZebra,
 } from "../types/elements";
 
@@ -59,6 +60,13 @@ export interface ModelViewConfig {
    * Surface curvature zebra stripe inspection configuration.
    */
   zebra?: Partial<Viewer3DZebra>;
+
+  /**
+   * Studio mode: image-based lighting, soft shadows and tone mapping. Section cuts, edges and
+   * zebra stripes are not shown while it is active, and its backdrop is left out of the image;
+   * use `background` for a solid color.
+   */
+  studio?: Partial<Viewer3DStudio>;
 
   /**
    * Background color or "transparent".
