@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { buildLocator } from './build-locator.js';
+import { buildModelRaster } from './build-model-raster.js';
 import { spawn, spawnSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';
@@ -324,6 +325,7 @@ async function main() {
   // 4. Copy wasm artifacts to dist so TS emits stable dist-relative imports
   copyWasmArtifactsToDist(pkgDir, distDir);
   await buildLocator(wasmPackBin, distDir);
+  buildModelRaster(distDir);
 
   // 5. Run TypeScript compiler
   const env = {
@@ -337,32 +339,6 @@ async function main() {
   tsc.on('close', (code) => {
     if (code !== 0) {
       process.exit(code);
-    }
-
-    // 6. Bundle clientEntry.ts into dist/thumbnails/lib/clientBundle.min.js for headless thumbnail rendering
-    const clientEntrySrc = path.join(packageRoot, 'src', 'thumbnails', 'lib', 'clientEntry.ts');
-    const clientBundleDst = path.join(distDir, 'thumbnails', 'lib', 'clientBundle.min.js');
-    if (fs.existsSync(clientEntrySrc)) {
-      try {
-        fs.mkdirSync(path.dirname(clientBundleDst), { recursive: true });
-        console.log('Bundling clientEntry for headless thumbnails...');
-        const bundleProc = spawnSync(
-          'bun',
-          ['build', clientEntrySrc, '--target', 'browser', '--outfile', clientBundleDst, '--minify'],
-          { stdio: 'inherit' },
-        );
-        if (bundleProc.status === 0) {
-          console.log(`Client bundle: ${clientBundleDst} (${fs.statSync(clientBundleDst).size} bytes)`);
-        } else {
-          throw new Error(`Thumbnail client bundle failed with exit code ${bundleProc.status}`);
-        }
-      } catch (err) {
-        console.error('Failed to bundle thumbnail client:', err.message);
-        process.exit(1);
-      }
-    } else {
-      console.error(`Missing thumbnail client entry: ${clientEntrySrc}`);
-      process.exit(1);
     }
 
     process.exit(0);

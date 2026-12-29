@@ -3,10 +3,7 @@ import {
   renderModelViewThumbnail,
   type RenderThumbnailOptions,
 } from "./render";
-import {
-  getSharedBrowserRunner,
-  HeadlessBrowserRunner,
-} from "./browserRunner";
+import { loadModelRaster } from "./modelRaster";
 import type {
   ThumbnailWorkerRequest,
   ThumbnailWorkerResponse,
@@ -19,7 +16,7 @@ export interface WorkerServerOptions extends RenderThumbnailOptions {
 
 /**
  * Runs a persistent thumbnail rendering server over stdin/stdout using JSON lines.
- * Designed for seamless integration with Rust subprocesses (e.g. ducpdf, ducrs).
+ * Rust programs can use the `model-raster` crate directly instead.
  */
 export async function runThumbnailWorkerServer(
   options: WorkerServerOptions = {},
@@ -27,20 +24,11 @@ export async function runThumbnailWorkerServer(
   const inputStream = options.stdin ?? process.stdin;
   const outputStream = options.stdout ?? process.stdout;
 
-  const runner =
-    options.runner ??
-    getSharedBrowserRunner({
-      executablePath: options.browserExecutablePath,
-      useSoftwareRenderer: options.useSoftwareRenderer ?? true,
-    });
-
-  // Pre-warm the headless browser
-  try {
-    await runner.start();
-  } catch (err) {
+  // Compile the renderer before the first request
+  loadModelRaster().catch((err) => {
     // Stderr logging for diagnostics without corrupting stdout JSON protocol
-    console.error("[ThumbnailWorker] Warning during pre-warm:", err);
-  }
+    console.error("[ThumbnailWorker] Cannot load the renderer:", err);
+  });
 
   const rl = readline.createInterface({
     input: inputStream,
@@ -73,11 +61,6 @@ export async function runThumbnailWorkerServer(
     }
 
     if (req.action === "shutdown") {
-      try {
-        await runner.stop();
-      } catch {
-        // Best-effort
-      }
       sendResponse({ id: req.id, ok: true });
       process.exit(0);
       return;
@@ -103,10 +86,7 @@ export async function runThumbnailWorkerServer(
           return;
         }
 
-        const renderRes = await renderModelViewThumbnail(input, {
-          ...options,
-          runner,
-        });
+        const renderRes = await renderModelViewThumbnail(input, options);
 
         sendResponse({
           id: req.id,

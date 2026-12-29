@@ -1,4 +1,4 @@
-import { AsyncGzip } from "fflate";
+import { compressGzip } from "./utils/gzipStream";
 import {
   importDucStreamToOpfs,
   type DucStreamImportOptions,
@@ -245,39 +245,27 @@ export class BrowserDucDocument {
     ) as Uint8Array | undefined;
   }
 
+  /**
+   * Streams the document as a `.duc`. The database is read and compressed only as fast as the
+   * stream is consumed, so an export of any size keeps a few chunks in memory.
+   */
   async createDucStream(): Promise<ReadableStream<Uint8Array>> {
     this.document.checkpointWal();
     const dbSize = this.document.getDbSizeBytes();
-    const chunkSize = this.chunkSize;
-    const document = this.document;
+    const { chunkSize, document } = this;
+    let offset = 0;
 
-    return new ReadableStream<Uint8Array>({
-      async start(controller) {
-        const gzip = new AsyncGzip((error, chunk, final) => {
-          if (error) {
-            controller.error(error);
-            return;
-          }
-          controller.enqueue(chunk);
-          if (final) {
-            controller.close();
-          }
-        });
-
-        try {
-          for (let offset = 0; offset < dbSize; offset += chunkSize) {
-            const length = Math.min(chunkSize, dbSize - offset);
-            const chunk = await document.exportDbChunk(offset, length);
-            gzip.push(chunk, offset + length >= dbSize);
-          }
-          if (dbSize === 0) {
-            gzip.push(new Uint8Array(), true);
-          }
-        } catch (error) {
-          controller.error(error);
+    return compressGzip(new ReadableStream<Uint8Array<ArrayBuffer>>({
+      async pull(controller) {
+        if (offset >= dbSize) {
+          controller.close();
+          return;
         }
+        const length = Math.min(chunkSize, dbSize - offset);
+        controller.enqueue(new Uint8Array(await document.exportDbChunk(offset, length)));
+        offset += length;
       },
-    });
+    }, { highWaterMark: 0 }));
   }
 
   async exportDucBlob(): Promise<Blob> {

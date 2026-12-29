@@ -1680,6 +1680,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "model-raster"
+version = "0.0.0-development"
+dependencies = [
+ "base64 0.22.1",
+ "image-webp",
+ "png 0.18.1",
+ "serde",
+ "serde_json",
+ "zune-jpeg 0.5.15",
+]
+
+[[package]]
 name = "moxcms"
 version = "0.7.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"

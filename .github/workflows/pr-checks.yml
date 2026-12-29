@@ -46,6 +46,9 @@ jobs:
       duc2pdf: ${{ steps.check.outputs.duc2pdf }}
       duc2pdf_version: ${{ steps.check.outputs.duc2pdf_version }}
       duc2pdf_current: ${{ steps.check.outputs.duc2pdf_current }}
+      model_raster: ${{ steps.check.outputs.model_raster }}
+      model_raster_version: ${{ steps.check.outputs.model_raster_version }}
+      model_raster_current: ${{ steps.check.outputs.model_raster_current }}
       any_release: ${{ steps.check.outputs.any_release }}
       test_filters: ${{ steps.check.outputs.test_filters }}
       needs_wasm: ${{ steps.check.outputs.needs_wasm }}
@@ -164,6 +167,11 @@ jobs:
 
           if check_release "duc2pdf" "./packages/ducpdf/src/duc2pdf"; then
             FILTERS="${FILTERS:+$FILTERS }--filter=duc2pdf"
+            ANY="true"
+          fi
+
+          if check_release "model_raster" "./packages/model-raster"; then
+            FILTERS="${FILTERS:+$FILTERS }--filter=model-raster"
             ANY="true"
           fi
 
@@ -425,6 +433,7 @@ jobs:
             echo "| ducpdf | $(format_status "${{ needs.release-check.outputs.ducpdf }}" "${{ needs.release-check.outputs.ducpdf_current }}" "${{ needs.release-check.outputs.ducpdf_version }}") |"
             echo "| ducsvg | $(format_status "${{ needs.release-check.outputs.ducsvg }}" "${{ needs.release-check.outputs.ducsvg_current }}" "${{ needs.release-check.outputs.ducsvg_version }}") |"
             echo "| duc2pdf | $(format_status "${{ needs.release-check.outputs.duc2pdf }}" "${{ needs.release-check.outputs.duc2pdf_current }}" "${{ needs.release-check.outputs.duc2pdf_version }}") |"
+            echo "| model-raster | $(format_status "${{ needs.release-check.outputs.model_raster }}" "${{ needs.release-check.outputs.model_raster_current }}" "${{ needs.release-check.outputs.model_raster_version }}") |"
             echo ""
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -575,6 +584,7 @@ jobs:
             format_row "ducpdf" "${{ needs.release-check.outputs.ducpdf }}" "${{ needs.release-check.outputs.ducpdf_current }}" "${{ needs.release-check.outputs.ducpdf_version }}"
             format_row "ducsvg" "${{ needs.release-check.outputs.ducsvg }}" "${{ needs.release-check.outputs.ducsvg_current }}" "${{ needs.release-check.outputs.ducsvg_version }}"
             format_row "duc2pdf" "${{ needs.release-check.outputs.duc2pdf }}" "${{ needs.release-check.outputs.duc2pdf_current }}" "${{ needs.release-check.outputs.duc2pdf_version }}"
+            format_row "model-raster" "${{ needs.release-check.outputs.model_raster }}" "${{ needs.release-check.outputs.model_raster_current }}" "${{ needs.release-check.outputs.model_raster_version }}"
             echo ""
             echo "**API Documentation Staging Dry-Run**: ${docs_status}"
             echo "**Next.js Docs Website Build**: ${web_status}"

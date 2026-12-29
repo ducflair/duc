@@ -45,6 +45,15 @@
       "dependsOn": ["duc2pdf#build"],
       "inputs": ["$TURBO_DEFAULT$", ".env.*", ".env.local"]
     },
+    "model-raster#build": {
+      "cache": false,
+      "inputs": ["$TURBO_DEFAULT$", ".env.*", ".env.local"]
+    },
+    "model-raster#test": {
+      "cache": false,
+      "dependsOn": ["model-raster#build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env.*", ".env.local"]
+    },
     "ducpdf#test": {
       "cache": false,
       "dependsOn": ["ducpdf#build", "duc2pdf#test"],

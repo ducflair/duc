@@ -1252,7 +1252,7 @@ export type Viewer3DZebra = {
 /** Presentation rendering: image-based lighting, shadows and ambient occlusion instead of the CAD look. */
 export type Viewer3DStudio = {
   active: boolean;
-  /** Available: "studio" | "none" | a Poly Haven preset name | an HDR URL */
+  /** Available: "studio" | "none" | a Poly Haven preset name | the id of an HDR file in `fileIds` that starts with "studio_environment_" */
   environment: string;
   envIntensity: number;
   /** Degrees around the up axis */

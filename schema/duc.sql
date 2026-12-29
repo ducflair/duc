@@ -949,7 +949,7 @@ CREATE TABLE model_viewer_state (
     zebra_mapping_mode         TEXT    NOT NULL DEFAULT 'reflection', -- 'reflection' | 'normal'
     -- Viewer3DStudio (presentation rendering)
     studio_active              INTEGER NOT NULL DEFAULT 0,
-    studio_environment         TEXT    NOT NULL DEFAULT 'studio',      -- 'studio' | 'none' | Poly Haven preset name | HDR URL
+    studio_environment         TEXT    NOT NULL DEFAULT 'studio',      -- 'studio' | 'none' | Poly Haven preset name | id of the model's 'studio_environment_...' HDR file
     studio_env_intensity       REAL    NOT NULL DEFAULT 1.0,
     studio_env_rotation        REAL    NOT NULL DEFAULT 0.0,           -- degrees
     studio_high_res_environment INTEGER NOT NULL DEFAULT 0,

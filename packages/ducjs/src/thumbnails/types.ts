@@ -116,27 +116,6 @@ export interface ModelViewConfig {
    * @default "png"
    */
   format?: "png" | "webp" | "jpeg";
-
-  /**
-   * DXF specific view bounding box to frame or zoom into a specific sub-region / section.
-   */
-  dxfViewArea?: {
-    minX: number;
-    maxX: number;
-    minY: number;
-    maxY: number;
-    margin?: number;
-  };
-
-  /**
-   * DXF layer names to hide.
-   */
-  hiddenLayers?: string[];
-
-  /**
-   * DXF layer names to display exclusively.
-   */
-  visibleLayers?: string[];
 }
 
 /**
@@ -144,7 +123,7 @@ export interface ModelViewConfig {
  */
 export interface ModelThumbnailInput {
   /**
-   * Model type (e.g. "PYTHON", "CAD", "DXF", "STEP", "STL").
+   * Model type (e.g. "PYTHON", "CAD", "STEP", "STL").
    */
   modelType?: string | null;
 
@@ -152,11 +131,6 @@ export interface ModelThumbnailInput {
    * 3D CAD parametric shapes tree, geometry payload, or Three.js scene descriptor.
    */
   shapes?: unknown;
-
-  /**
-   * Raw DXF content (either binary buffer or string).
-   */
-  dxf?: Uint8Array | string;
 
   /**
    * Associated Python code source (e.g. build123d script) if available.
@@ -221,12 +195,12 @@ export interface ModelThumbnailResult {
   renderTimeMs: number;
 
   /**
-   * Active WebGL graphics renderer string reported by the browser/driver.
+   * Name of the renderer that drew the picture.
    */
   glRenderer?: string;
 
   /**
-   * Graphics acceleration backend used: "gpu" (Metal/Vulkan/D3D) or "cpu" (SwiftShader).
+   * What drew the picture. Always "cpu" for pictures drawn by this package.
    */
   backend?: "gpu" | "cpu";
 

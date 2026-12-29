@@ -12,12 +12,6 @@ describe("thumbnails worker IPC server", () => {
     const workerPromise = runThumbnailWorkerServer({
       stdin: inStream,
       stdout: outStream,
-      // Provide dummy runner to avoid spawning browser during ping test
-      runner: {
-        start: async () => {},
-        stop: async () => {},
-        captureHtml: async () => ({ data: new Uint8Array(), base64: "" }),
-      } as any,
     });
 
     const responses: ThumbnailWorkerResponse[] = [];
@@ -46,11 +40,6 @@ describe("thumbnails worker IPC server", () => {
     runThumbnailWorkerServer({
       stdin: inStream,
       stdout: outStream,
-      runner: {
-        start: async () => {},
-        stop: async () => {},
-        captureHtml: async () => ({ data: new Uint8Array(), base64: "" }),
-      } as any,
     });
 
     const responses: ThumbnailWorkerResponse[] = [];

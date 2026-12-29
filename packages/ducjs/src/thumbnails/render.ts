@@ -3,151 +3,81 @@ import type {
   ExternalFilesData,
 } from "../types";
 import type { DucModelElement } from "../types/elements";
-import {
-  resolveModelViewConfig,
-} from "./cameraPresets";
-import {
-  getSharedBrowserRunner,
-  HeadlessBrowserRunner,
-} from "./browserRunner";
 import { getModelThumbnailBoundsUpdate } from "./bounds";
-import { buildCadViewerHtml, buildRasterizedPdfThumbnailHtml } from "./templates";
+import { parseModelArtifactPayload, readPersistedModelArtifact } from "./modelOutputArtifact";
+import { drawModelGeometry, loadModelRaster } from "./modelRaster";
+import { encodePng, fillBehind, type Pixels } from "./pixels";
+import { readStudioEnvironmentFile } from "../utils/studioEnvironment";
+import { loadStudioEnvironment } from "./studioEnvironment";
 import { tessellateModelElement } from "./tessellator";
-import { readPersistedModelArtifact, parseModelArtifactPayload, renderModelArtifact } from "./modelOutputArtifact";
 import type {
   ModelThumbnailInput,
   ModelThumbnailResult,
   ModelViewConfig,
 } from "./types";
 
+type ImageFormat = ModelThumbnailResult["format"];
+
 export interface RenderThumbnailOptions {
-  runner?: HeadlessBrowserRunner;
-  browserExecutablePath?: string;
-  useSoftwareRenderer?: boolean;
-  mode?: "auto" | "gpu" | "cpu";
+  /** Limit for running a model's Python code. */
   timeoutMs?: number;
   files?: DucExternalFiles;
   filesData?: ExternalFilesData;
   ducPath?: string;
   ducpyDir?: string;
   shapes?: unknown;
-  dxf?: Uint8Array | string;
-  format?: "png" | "webp" | "jpeg";
+  format?: ImageFormat;
   viewConfig?: ModelViewConfig;
-  /** Converts DXF bytes to PDF with the host's DWGPDF-backed converter. */
-  convertDxfToPdf?: (data: Uint8Array) => Uint8Array | Promise<Uint8Array>;
-  rasterizePdf?: (data: Uint8Array, maxDimension: number) => Promise<Uint8Array>;
+  /** Encodes WebP and JPEG where the runtime has no `OffscreenCanvas`, such as Node.js. */
+  encodeImage?: (image: Pixels, format: ImageFormat) => Uint8Array | Promise<Uint8Array>;
 }
 
-/**
- * Converts a string or Uint8Array to base64.
- */
-function toBase64String(data: Uint8Array | string): string {
-  if (typeof data === "string") {
-    return Buffer.from(data, "utf8").toString("base64");
-  }
-  return Buffer.from(data).toString("base64");
-}
+const encodeImage = async (image: Pixels, format: ImageFormat, options: RenderThumbnailOptions): Promise<Uint8Array> => {
+  if (options.encodeImage) return options.encodeImage(image, format);
+  if (format === "png") return encodePng(image);
+  if (typeof OffscreenCanvas === "undefined") throw new Error(`${format.toUpperCase()} thumbnails require an image encoder`);
+  const canvas = new OffscreenCanvas(image.width, image.height);
+  canvas.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(image.pixels), image.width, image.height), 0, 0);
+  const blob = await canvas.convertToBlob({ type: `image/${format}`, quality: 0.9 });
+  return new Uint8Array(await blob.arrayBuffer());
+};
+
+const DRAWING_KINDS = ["image", "svg", "pdf", "table", "xlsx", "dxf", "dwg", "dwf"];
+
+const isDrawingKind = (kind?: string | null) => DRAWING_KINDS.includes(kind?.toLowerCase() ?? "");
+
+const drawingError = (kind: string) =>
+  new Error(`ducjs draws thumbnails of 3D models only. Use ducpdf for ${kind.toUpperCase()} outputs.`);
 
 /**
- * Resolves file bytes for a model element from files & filesData maps.
- */
-function resolveElementFileData(
-  element: DucModelElement,
-  files?: DucExternalFiles,
-  filesData?: ExternalFilesData,
-): Uint8Array | null {
-  if (!files || !filesData || !element.fileIds?.length) {
-    return null;
-  }
-
-  for (const fileId of element.fileIds) {
-    const file = files[fileId];
-    const revId = file?.activeRevisionId;
-    if (revId && filesData[revId]) {
-      return filesData[revId];
-    }
-  }
-
-  return null;
-}
-
-/**
- * Renders a thumbnail or frame from a specified model and view configuration.
- * Uses three-cad-viewer for 3D CAD/Python models and DWGPDF plus the host PDF
- * rasterizer for DXF drawings, scaling the output to the requested size.
+ * Renders a thumbnail or frame of a 3D model from a view configuration, drawn on the CPU by
+ * `model-raster`. 2D drawings belong to `ducpdf`.
  */
 export async function renderModelViewThumbnail(
   input: ModelThumbnailInput,
   options: RenderThumbnailOptions = {},
 ): Promise<ModelThumbnailResult> {
-  const startTime = Date.now();
+  const format = input.format ?? options.format ?? "png";
+  if (isDrawingKind(input.modelType)) throw drawingError(input.modelType!);
+  if (!input.shapes) throw new Error("A model thumbnail needs 3D shapes");
 
-  const config = { ...resolveModelViewConfig(
-    input.viewConfig,
-    input.viewerState,
-  ), format: input.format ?? "png" };
-
-  const isDxf =
-    (input.modelType && input.modelType.toUpperCase() === "DXF") ||
-    input.dxf !== undefined;
-
-  const requestedLongEdge = Math.max(
-    config.targetLongEdge || 0,
-    config.width || 0,
-    config.height || 0,
-    1200,
-  );
-
-  let html: string;
-  if (isDxf && input.dxf) {
-    if (!options.convertDxfToPdf || !options.rasterizePdf) {
-      throw new Error("DXF thumbnails require the host DWGPDF converter and PDF rasterizer.");
-    }
-    const dxf = typeof input.dxf === "string" ? new TextEncoder().encode(input.dxf) : input.dxf;
-    const pdf = await options.convertDxfToPdf(dxf);
-    const image = await options.rasterizePdf(pdf, requestedLongEdge);
-    html = buildRasterizedPdfThumbnailHtml(toBase64String(image), config);
-  } else {
-    html = buildCadViewerHtml(input.shapes, config);
-  }
-
-  const runner =
-    options.runner ??
-    getSharedBrowserRunner({
-      executablePath: options.browserExecutablePath,
-      useSoftwareRenderer: options.useSoftwareRenderer,
-      mode: options.mode,
-    });
-
-  const aspect = config.width && config.height ? config.width / config.height : 4 / 3;
-  let captureWidth = requestedLongEdge;
-  let captureHeight = Math.round(requestedLongEdge / aspect);
-  if (aspect < 1) {
-    captureHeight = requestedLongEdge;
-    captureWidth = Math.round(requestedLongEdge * aspect);
-  }
-
-  const format = input.format ?? "png";
-  const { data, base64, width: renderedWidth, height: renderedHeight, renderer, isGpu } = await runner.captureHtml(
-    html,
-    captureWidth,
-    captureHeight,
-    format,
-    options.timeoutMs ?? 45000,
-  );
-
-  const renderTimeMs = Date.now() - startTime;
-
+  const started = Date.now();
+  const [module, environment] = await Promise.all([loadModelRaster(), loadStudioEnvironment(input.viewConfig, input.viewerState,
+    (fileId) => readStudioEnvironmentFile(fileId, options.files, options.filesData))]);
+  const geometry = input.shapes instanceof Uint8Array ? input.shapes : new TextEncoder().encode(JSON.stringify(input.shapes));
+  const image = await drawModelGeometry(module, geometry, input.viewConfig, input.viewerState, { environment });
+  if (image.background !== "transparent") fillBehind(image, image.background);
+  else if (format === "jpeg") fillBehind(image, "#ffffff");
+  const data = await encodeImage(image, format, options);
   return {
     data,
-    base64,
+    base64: Buffer.from(data).toString("base64"),
     format,
-    width: renderedWidth,
-    height: renderedHeight,
-    renderTimeMs,
-    glRenderer: renderer,
-    backend: isGpu ? "gpu" : "cpu",
+    width: image.width,
+    height: image.height,
+    renderTimeMs: Date.now() - started,
+    glRenderer: "model-raster",
+    backend: "cpu",
   };
 }
 
@@ -164,44 +94,30 @@ export async function renderModelElementThumbnail(
 
 /**
  * Generates and returns a detailed thumbnail result including proportional bounds update.
- * Thumbnails are ALWAYS rendered fresh from the model data via the headless renderer.
+ * Thumbnails are ALWAYS rendered fresh from the model data.
  */
 export async function renderModelElementThumbnailWithResult(
   element: DucModelElement,
   options: RenderThumbnailOptions & { viewConfig?: ModelViewConfig } = {},
 ): Promise<ModelThumbnailResult> {
-  const startTime = Date.now();
-  const fileData = resolveElementFileData(element, options.files, options.filesData);
   const artifact = readPersistedModelArtifact(element, options.files, options.filesData);
-  if (artifact && ['image', 'svg', 'pdf', 'table'].includes(artifact.envelope.renderer)) return renderModelArtifact(artifact, element, options);
-  let isDxf = artifact?.envelope.renderer === 'dxf' || element.modelType?.toUpperCase() === "DXF";
+  const drawingKind = [artifact?.envelope.renderer, element.modelType].find(isDrawingKind);
+  if (drawingKind) throw drawingError(drawingKind);
 
   let shapes =
     options.shapes ??
     (element as unknown as { shapes?: unknown }).shapes ??
     (artifact && (artifact.envelope.renderer === "parametric" || artifact.preview) ? JSON.parse(new TextDecoder().decode(artifact.preview || artifact.data)) : undefined);
 
-  let dxf =
-    options.dxf ??
-    (artifact?.envelope.renderer === "dxf" ? artifact.data : undefined) ??
-    (isDxf ? fileData ?? (element as unknown as { dxf?: Uint8Array }).dxf : undefined);
-
   let tessellationError: string | undefined;
-  if (!isDxf && !shapes) {
-    try {
-      const tessRes = await tessellateModelElement(element, {
-        ducPath: options.ducPath,
-        files: options.files,
-        filesData: options.filesData,
-        ducpyDir: options.ducpyDir,
-        timeoutMs: Math.max(options.timeoutMs ?? 120000, 120000),
-      });
-      if (tessRes.kind === "model-artifact") return renderModelArtifact(parseModelArtifactPayload(tessRes.rawPayload), element, options);
-      if (tessRes.dxf) { dxf = tessRes.dxf; isDxf = true; }
-      if (tessRes?.shapes) {
-        shapes = tessRes.shapes;
-      }
-    } catch (error) {
+  if (!shapes) {
+    const tessellated = await tessellateModelElement(element, {
+      ducPath: options.ducPath,
+      files: options.files,
+      filesData: options.filesData,
+      ducpyDir: options.ducpyDir,
+      timeoutMs: Math.max(options.timeoutMs ?? 120000, 120000),
+    }).catch((error) => {
       const code =
         error && typeof error === "object" && "code" in error && typeof error.code === "string"
           ? error.code
@@ -209,24 +125,26 @@ export async function renderModelElementThumbnailWithResult(
       tessellationError = code && /^[A-Z0-9_]{1,32}$/.test(code)
         ? `process error ${code}`
         : "tessellation process failed";
-      // Fallback to geometric models if Python tessellator is not run
-    }
+      return null;
+    });
+    if (tessellated?.kind === "model-artifact") throw drawingError(parseModelArtifactPayload(tessellated.rawPayload).envelope.renderer);
+    if (tessellated?.dxf) throw drawingError("dxf");
+    shapes = tessellated?.shapes;
   }
 
-  if (!isDxf && !shapes) {
+  if (!shapes) {
     const failureDetails = tessellationError ? ` (tessellation failed: ${tessellationError})` : "";
     throw new Error(
-      `Unable to render thumbnail for model element '${element.id}': no 3D geometry shapes or DXF drawing available${failureDetails}.`,
+      `Unable to render thumbnail for model element '${element.id}': no 3D geometry shapes available${failureDetails}.`,
     );
   }
 
   const result = await renderModelViewThumbnail(
     {
-      modelType: isDxf ? "dxf" : element.modelType,
+      modelType: element.modelType,
       viewerState: element.viewerState,
       viewConfig: options.viewConfig,
       shapes,
-      dxf,
       pythonCode: element.code,
       format: options.format ?? options.viewConfig?.format,
     },

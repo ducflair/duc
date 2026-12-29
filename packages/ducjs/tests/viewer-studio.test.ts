@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { Box3, Vector3 } from "three";
+import { hdr } from "./helpers/hdr";
 import { resolveModelViewConfig } from "../src/thumbnails/cameraPresets";
 import { includeStudioShadow } from "../src/thumbnails/lib/studio-capture";
 import { DEFAULT_VIEWER_STUDIO, resolveViewerStudio } from "../src/utils/viewerStudio";
@@ -9,13 +10,18 @@ import {
   isViewerStudioOn,
   leaveViewerStudio,
   readViewerStudio,
+  setViewerStudioFiles,
 } from "../src/utils/viewerStudioMode";
+
+const SLOW_A = "canary_wharf";
+const SLOW_B = "kiara_1_dawn";
 
 const createViewer = (environmentsReady = Promise.resolve()) => {
   const settings = new Map<string, unknown>([
     ["up", "Z"], ["studioEnvironment", "studio"], ["studioEnvRotation", 0], ["studioShadowIntensity", 0.5],
   ]);
   const log: string[] = [];
+  const requested: string[] = [];
   const downloads = new Map<string, () => void>();
   const nestedGroup = {
     _studioMaterialCache: new Map<string, { metalness: number; roughness: number; transmission: number }>(),
@@ -41,7 +47,12 @@ const createViewer = (environmentsReady = Promise.resolve()) => {
       setUse4kEnvMaps: async () => {},
       loadEnvironment: async (name: string) => {
         await environmentsReady;
-        if (name.startsWith("slow")) await new Promise<void>((resolve) => downloads.set(name, resolve));
+        requested.push(name);
+        if (name === SLOW_A || name === SLOW_B) await new Promise<void>((resolve) => downloads.set(name, resolve));
+      },
+      _loadHdr: async (url: string, name: string) => {
+        const bytes = await (await fetch(url)).arrayBuffer();
+        log.push(`read ${bytes.byteLength} bytes for ${name}`);
       },
       getLightDetection: () => ({ lights: [{ direction: [0.6, 0.8, 0] as [number, number, number] }] }),
     },
@@ -61,7 +72,7 @@ const createViewer = (environmentsReady = Promise.resolve()) => {
       log.push("leave");
     },
   };
-  return { viewer, log, downloads };
+  return { viewer, log, downloads, requested };
 };
 
 test("views saved before Studio mode existed resolve to its defaults, turned off", () => {
@@ -93,17 +104,17 @@ test("a new scene leaves Studio before it is drawn and enters it again afterward
 test("the newest environment wins when an earlier download finishes later", async () => {
   const { viewer, log, downloads } = createViewer();
   await enterViewerStudio(viewer);
-  const first = applyViewerStudioSettings(viewer, { environment: "slow-a" });
-  const second = applyViewerStudioSettings(viewer, { environment: "slow-b", exposure: 1.5 });
-  expect(readViewerStudio(viewer)).toMatchObject({ active: true, environment: "slow-b", exposure: 1.5 });
+  const first = applyViewerStudioSettings(viewer, { environment: SLOW_A });
+  const second = applyViewerStudioSettings(viewer, { environment: SLOW_B, exposure: 1.5 });
+  expect(readViewerStudio(viewer)).toMatchObject({ active: true, environment: SLOW_B, exposure: 1.5 });
   await Bun.sleep(0);
-  downloads.get("slow-b")!();
+  downloads.get(SLOW_B)!();
   await second;
-  downloads.get("slow-a")!();
+  downloads.get(SLOW_A)!();
   await Bun.sleep(0);
-  downloads.get("slow-b")!();
+  downloads.get(SLOW_B)!();
   await first;
-  expect(log).toEqual(["enter", "show slow-b"]);
+  expect(log).toEqual(["enter", `show ${SLOW_B}`]);
 });
 
 test("the finish reaches solid parts without a render material, also after a rebuild", async () => {
@@ -127,4 +138,44 @@ test("the frame has room for the shadow on the floor", () => {
   includeStudioShadow(viewer as any, bounds);
   expect(bounds.min.x).toBeCloseTo(-15);
   expect(bounds.max.toArray()).toEqual([10, 10, 20]);
+});
+
+const UPLOAD = "studio_environment_sunset";
+
+test("addresses saved in a drawing never reach the viewer", async () => {
+  for (const environment of ["https://example.com/room.hdr", "http://127.0.0.1/admin", "//example.com/a.hdr", "/api/secret", "studio_environment_../../x", "neutral", ""]) {
+    expect(resolveViewerStudio({ environment }).environment).toBe("studio");
+    const { viewer, requested } = createViewer();
+    await applyViewerStudioSettings(viewer, { environment: "canary_wharf" });
+    await Promise.all([applyViewerStudioSettings(viewer, { environment }), enterViewerStudio(viewer)]);
+    expect(new Set(requested)).toEqual(new Set(["studio"]));
+    expect(viewer.state.get("studioEnvironment")).toBe("studio");
+  }
+});
+
+test("an uploaded environment is read from the drawing once and shown by its id", async () => {
+  const { viewer, log, requested } = createViewer();
+  let reads = 0;
+  setViewerStudioFiles(viewer, async () => { reads++; return hdr(8, 4); });
+  await applyViewerStudioSettings(viewer, { environment: UPLOAD });
+  expect(log).toEqual(["show studio"]);
+  expect(readViewerStudio(viewer).environment).toBe(UPLOAD);
+  await enterViewerStudio(viewer);
+  expect(requested).toEqual([UPLOAD]);
+  expect(log.slice(1)).toEqual([`read ${hdr(8, 4).byteLength} bytes for ${UPLOAD}`, `show ${UPLOAD}`, "enter"]);
+  await applyViewerStudioSettings(viewer, { environment: "studio" });
+  await applyViewerStudioSettings(viewer, { environment: UPLOAD });
+  expect(reads).toBe(1);
+  expect(viewer.state.get("studioEnvironment")).toBe(UPLOAD);
+});
+
+test("an upload that is missing or not usable shows the built-in studio and keeps the choice", async () => {
+  for (const bytes of [null, new TextEncoder().encode("<html>"), hdr(100000, 50000)]) {
+    const { viewer, requested } = createViewer();
+    setViewerStudioFiles(viewer, async () => bytes);
+    await applyViewerStudioSettings(viewer, { environment: UPLOAD });
+    await enterViewerStudio(viewer);
+    expect(requested).toEqual(["studio"]);
+    expect(readViewerStudio(viewer).environment).toBe(UPLOAD);
+  }
 });
