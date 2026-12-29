@@ -6,6 +6,7 @@ module.exports = {
       {
         paths: [
           "packages/ducjs",
+          "packages/model-raster",
           "packages/ducrs"
         ],
         analyzer: { preset: "conventionalcommits" },

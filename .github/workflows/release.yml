@@ -36,6 +36,7 @@ jobs:
       ducpdf: ${{ steps.check.outputs.ducpdf }}
       ducsvg: ${{ steps.check.outputs.ducsvg }}
       duc2pdf: ${{ steps.check.outputs.duc2pdf }}
+      model_raster: ${{ steps.check.outputs.model_raster }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -74,6 +75,7 @@ jobs:
           check_release "ducpdf" "./packages/ducpdf"
           check_release "ducsvg" "./packages/ducsvg"
           check_release "duc2pdf" "./packages/ducpdf/src/duc2pdf"
+          check_release "model_raster" "./packages/model-raster"
 
   # ──────────────────────────────────────────────────────────────────────
   # Phase 2: Release in dependency order (mirrors turbo.json build graph)
@@ -84,9 +86,15 @@ jobs:
     uses: ./.github/workflows/release-ducrs.yml
     secrets: inherit
 
+  release-model-raster:
+    needs: release-gate
+    if: needs.release-gate.outputs.model_raster == 'true'
+    uses: ./.github/workflows/release-model-raster.yml
+    secrets: inherit
+
   release-ducjs:
-    needs: [release-gate, release-ducrs]
-    if: always() && needs.release-gate.outputs.ducjs == 'true' && needs.release-gate.result == 'success' && (needs.release-gate.outputs.ducrs != 'true' || needs.release-ducrs.result == 'success')
+    needs: [release-gate, release-ducrs, release-model-raster]
+    if: always() && needs.release-gate.outputs.ducjs == 'true' && needs.release-gate.result == 'success' && (needs.release-gate.outputs.ducrs != 'true' || needs.release-ducrs.result == 'success') && (needs.release-gate.outputs.model_raster != 'true' || needs.release-model-raster.result == 'success')
     uses: ./.github/workflows/release-ducjs.yml
     secrets: inherit
 
@@ -120,7 +128,7 @@ jobs:
   # ──────────────────────────────────────────────────────────────────────
   summary:
     name: Release Summary
-    needs: [release-gate, release-ducrs, release-ducjs, release-ducpy, release-duc2pdf, release-ducpdf, release-ducsvg]
+    needs: [release-gate, release-ducrs, release-ducjs, release-ducpy, release-duc2pdf, release-ducpdf, release-ducsvg, release-model-raster]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -151,6 +159,7 @@ jobs:
             echo "| duc2pdf | ${{ needs.release-gate.outputs.duc2pdf }} | $(status '${{ needs.release-gate.outputs.duc2pdf }}' '${{ needs.release-duc2pdf.result }}') |"
             echo "| ducpdf | ${{ needs.release-gate.outputs.ducpdf }} | $(status '${{ needs.release-gate.outputs.ducpdf }}' '${{ needs.release-ducpdf.result }}') |"
             echo "| ducsvg | ${{ needs.release-gate.outputs.ducsvg }} | $(status '${{ needs.release-gate.outputs.ducsvg }}' '${{ needs.release-ducsvg.result }}') |"
+            echo "| model-raster | ${{ needs.release-gate.outputs.model_raster }} | $(status '${{ needs.release-gate.outputs.model_raster }}' '${{ needs.release-model-raster.result }}') |"
             echo ""
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -161,7 +170,7 @@ jobs:
           fi
 
           # Fail if any triggered release job failed
-          RESULTS="${{ needs.release-ducrs.result }} ${{ needs.release-ducjs.result }} ${{ needs.release-ducpy.result }} ${{ needs.release-duc2pdf.result }} ${{ needs.release-ducpdf.result }} ${{ needs.release-ducsvg.result }}"
+          RESULTS="${{ needs.release-ducrs.result }} ${{ needs.release-ducjs.result }} ${{ needs.release-ducpy.result }} ${{ needs.release-duc2pdf.result }} ${{ needs.release-ducpdf.result }} ${{ needs.release-ducsvg.result }} ${{ needs.release-model-raster.result }}"
           if echo "$RESULTS" | grep -q "failure"; then
             echo "### ❌ Some releases failed" >> "$GITHUB_STEP_SUMMARY"
             exit 1

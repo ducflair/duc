@@ -92,12 +92,14 @@ export function RecentUpdatesSection() {
         return "bg-rose-500/10 text-rose-600 border-rose-500/20";
       case "ducsvg":
         return "bg-emerald-500/10 text-emerald-600 border-emerald-500/20";
+      case "model-raster":
+        return "bg-violet-500/10 text-violet-600 border-violet-500/20";
       default:
         return "bg-fd-accent text-fd-muted-foreground border-fd-border";
     }
   };
 
-  const packageFilters = ["All", "ducrs", "ducjs", "ducpy", "ducpdf", "ducsvg"];
+  const packageFilters = ["All", "ducrs", "ducjs", "ducpy", "ducpdf", "ducsvg", "model-raster"];
 
   const filteredReleases = releases.filter((rel) => {
     const pkg = extractPackageName(rel.tag_name);

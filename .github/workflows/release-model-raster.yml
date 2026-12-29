@@ -1,0 +1,64 @@
+name: Release model-raster
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  release_model_raster:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: release-model-raster
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          ref: ${{ github.ref_name }}
+          persist-credentials: true
+      - name: Set Git User
+        run: |
+          git config user.name "GitHub Action"
+          git config user.email "action@github.com"
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
+      - name: Install deps
+        run: bun install
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Update Rust toolchain
+        run: rustup update stable
+      - name: Install cargo-edit
+        run: cargo install cargo-edit
+
+      - name: Setup release environment
+        id: setup-release-environment
+        uses: ./.github/actions/simulate-main-environment
+        with:
+          current-branch: ${{ github.ref_name }}
+          package-name: model-raster
+
+      - name: Update Cargo dependencies
+        working-directory: ./packages/model-raster
+        run: cargo update
+
+      - name: Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        working-directory: ./packages/model-raster
+        run: npx semantic-release ${{ steps.setup-release-environment.outputs.release-mode }}
+
+      - name: Deploy API documentation
+        uses: peter-evans/repository-dispatch@v3
+        with:
+          event-type: trigger-api-docs-deployment
+          token: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,17 @@
+{
+  "name": "model-raster",
+  "version": "0.0.0-development",
+  "private": true,
+  "scripts": {
+    "build": "cargo build --release",
+    "test": "cargo test",
+    "compare": "bun scripts/viewer/compare.ts",
+    "bake": "bun scripts/studio-light/bake.ts",
+    "semantic-release": "semantic-release"
+  },
+  "devDependencies": {
+    "semantic-release": "^25.0.9",
+    "three": "^0.186.1",
+    "three-cad-viewer": "^5.2.1"
+  }
+}

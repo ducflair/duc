@@ -40,9 +40,6 @@ export interface ResolvedModelViewConfig {
   trimTransparentBounds: boolean;
   trimPaddingPx: number;
   targetLongEdge: number;
-  dxfViewArea?: { minX: number; maxX: number; minY: number; maxY: number; margin?: number };
-  hiddenLayers?: string[];
-  visibleLayers?: string[];
 }
 
 const DEFAULT_VIEW_DISTANCE = 100;
@@ -309,9 +306,6 @@ export function resolveModelViewConfig(
     trimTransparentBounds: viewConfig?.trimTransparentBounds ?? true,
     trimPaddingPx: Math.max(0, viewConfig?.trimPaddingPx ?? 2),
     targetLongEdge: Math.max(10, viewConfig?.targetLongEdge ?? 1200),
-    dxfViewArea: viewConfig?.dxfViewArea,
-    hiddenLayers: viewConfig?.hiddenLayers,
-    visibleLayers: viewConfig?.visibleLayers,
   };
 }
 

@@ -164,6 +164,17 @@ test('exported Python tables, workbooks and SVG outputs render inline as searcha
   }
 });
 
+test('an image output from a model keeps its colors and orientation', async () => {
+  // Two by two pixels: red and green above blue and black.
+  const png = Uint8Array.fromBase64('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR4nGP6z8DwHwSZGIEkAyMDAwA7GAUCgATBZgAAAABJRU5ErkJggg==');
+  const element = { ...newModelElement({ x: 0, y: 0, width: 200, height: 200 }), modelType: 'python',
+    customData: { modelOutput: { renderer: 'image', fileId: 'source' } } };
+  const corners: [number, number][] = [[40, 40], [215, 40], [40, 215], [215, 215]];
+  for (const pdf of [wasm.source_document_pdf('image', png), await exported([element], png, 'image/png')]) {
+    expect(readPage(pdf, 0, corners).colors).toEqual([[255, 0, 0], [0, 255, 0], [0, 0, 255], [0, 0, 0]]);
+  }
+});
+
 test('DXF model and Python-generated DXF use inline vectors', async () => {
   const pdf = wasm.source_document_pdf('dxf', dxf);
   const info = JSON.parse(wasm.source_document_info(pdf));
