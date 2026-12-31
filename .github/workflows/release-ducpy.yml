@@ -89,7 +89,7 @@ jobs:
         if: steps.release.outputs.status == 'success'
         working-directory: ./packages/ducpy
         run: |
-          WHEEL=$(find dist -name '*.whl' | head -1)
+          WHEEL=$(find dist -name '*.whl' ! -name '*manylinux*' | head -1)
           if [ -z "$WHEEL" ]; then
             echo "ERROR: No wheel found in dist/"
             exit 1
