@@ -60,7 +60,7 @@ jobs:
             local output
             output=$(npx semantic-release --dry-run 2>&1) || true
             popd > /dev/null
-            if echo "$output" | grep -q "The next release version is"; then
+            if echo "$output" | grep -qi "the next release version is"; then
               echo "${name}=true" >> "$GITHUB_OUTPUT"
               echo "📦 ${name}: release pending"
             else

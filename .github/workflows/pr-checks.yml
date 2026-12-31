@@ -286,6 +286,13 @@ jobs:
         if: needs.release-check.outputs.any_release == 'true'
         run: bun turbo test ${{ needs.release-check.outputs.test_filters }}
 
+      - name: Build and import the ducpy Linux wheel
+        if: needs.release-check.outputs.ducpy == 'true'
+        working-directory: ./packages/ducpy
+        run: |
+          bun run build:linux
+          uv run --isolated --no-project --python 3.12 --with dist/*manylinux*.whl python -c "import ducpy, ducpy_native"
+
       - name: Build and verify ducjs WASI package artifact
         if: needs.release-check.outputs.ducjs == 'true'
         working-directory: ./packages/ducjs
